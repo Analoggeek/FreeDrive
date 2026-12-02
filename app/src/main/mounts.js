@@ -75,7 +75,8 @@ function baseFlags(drive) {
   return [
     '--vfs-cache-mode', 'full',
     '--vfs-cache-max-size', `${cacheSize}G`,
-    '--vfs-cache-max-age', String(settings.cacheMaxAge && settings.cacheMaxAge !== 'off' ? settings.cacheMaxAge : 'off'),
+    // rclone wants a duration here: "off" in the UI means "practically never".
+    '--vfs-cache-max-age', settings.cacheMaxAge && settings.cacheMaxAge !== 'off' ? String(settings.cacheMaxAge) : '1000000h',
     '--vfs-write-back', '5s',
     '--cache-dir', cacheDirFor(drive),
     '--dir-cache-time', '20s',

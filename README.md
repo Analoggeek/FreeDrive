@@ -25,6 +25,11 @@ It is a from-scratch rebuild of the idea behind
 [LocalDrive](https://github.com/RaveroCreates/LocalDrive) (one TeraBox mount), keeping what worked
 (WinFsp, a real drive letter, a one-file installer) and removing the ceiling.
 
+> **New in 1.1.0** — every drive shows the account signed in, sign-ins use a disposable browser
+> profile (pick any of your accounts), plus session analytics with sparklines, drag-to-reorder,
+> a tray icon, idle auto-unmount, cache expiry, low-bandwidth mode and four accent colours.
+> [Changelog](CHANGELOG.md) · [Release notes](docs/release-notes/v1.1.0.md)
+
 ```
 ┌──────────────── FreeDrive ────────────────┐
 │  Work Drive      G:  ● mounted             │   Google Drive

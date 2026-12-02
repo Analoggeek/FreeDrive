@@ -446,6 +446,23 @@ const handlers = {
     for (const key of allowed) {
       if (body[key] !== undefined) patch[key] = body[key];
     }
+    // These values end up on the rclone command line, so tame them before saving.
+    if (patch.cacheMaxAge !== undefined) {
+      const ages = ['1h', '24h', '72h', '168h', 'off'];
+      patch.cacheMaxAge = ages.includes(String(patch.cacheMaxAge)) ? String(patch.cacheMaxAge) : '72h';
+    }
+    if (patch.idleUnmountMinutes !== undefined) {
+      const minutes = Number(patch.idleUnmountMinutes);
+      patch.idleUnmountMinutes = Number.isFinite(minutes) ? Math.min(1440, Math.max(0, Math.round(minutes))) : 0;
+    }
+    if (patch.accent !== undefined) {
+      const accents = ['aurora', 'emerald', 'sunset', 'mono'];
+      patch.accent = accents.includes(String(patch.accent)) ? String(patch.accent) : 'aurora';
+    }
+    if (patch.defaultCacheSizeGb !== undefined) {
+      const gb = Number(patch.defaultCacheSizeGb);
+      patch.defaultCacheSizeGb = Number.isFinite(gb) ? Math.min(4096, Math.max(1, Math.round(gb))) : 20;
+    }
     store.updateSettings(patch);
     if (patch.startWithWindows !== undefined && paths.isWindows) {
       await winsetup.setStartWithWindows(Boolean(patch.startWithWindows), installer.installedExe());

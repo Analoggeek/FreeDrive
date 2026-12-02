@@ -180,6 +180,17 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .win-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .win-card { padding: 11px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.03); }
 .win-card.live { border-color: rgba(52, 211, 153, 0.26); }
+.wc-user {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 9.5px; color: var(--dim); letter-spacing: 0.1px;
+}
+.wc-user span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wc-spark { width: 58px; height: 14px; flex: none; }
+.wc-spark path {
+  fill: none; stroke: #22d3ee; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round;
+  opacity: 0.9;
+}
 .wc-top { display: flex; align-items: center; gap: 8px; }
 .wc-glyph {
   width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
