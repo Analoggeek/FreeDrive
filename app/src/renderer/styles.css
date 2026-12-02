@@ -794,3 +794,136 @@ html[data-accent="mono"] {
 
 /* compact select in settings rows */
 .select.compact { width: auto; min-width: 132px; padding: 7px 10px; }
+
+
+/* ============================================================================
+   Responsive dashboard — phones and small tablets.
+   The app is designed for an Edge app window on Windows, but it must stay
+   usable when the same dashboard is opened on a phone or a narrow window.
+   ========================================================================== */
+
+@media (max-width: 760px) {
+  html, body { height: auto; }
+
+  .app-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    height: 100vh;
+    min-height: 100vh;
+    height: 100dvh;
+    min-height: 100dvh;
+  }
+
+  /* sidebar becomes a scrollable top bar */
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    padding-top: max(9px, env(safe-area-inset-top));
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8, 10, 20, 0.9);
+    backdrop-filter: blur(16px);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .sidebar::-webkit-scrollbar { display: none; }
+  .brand { padding: 0; flex: none; }
+  .brand-mark { width: 28px; height: 28px; }
+  .brand-text { display: none; }
+  .nav { flex-direction: row; gap: 3px; flex: 1 1 auto; }
+  .nav-item { width: auto; padding: 8px 11px; flex: none; gap: 7px; height: 38px; }
+  .nav-item span { display: inline; font-size: 12.6px; }
+  .nav-item svg { width: 15px; height: 15px; }
+  .nav-badge { display: inline-flex; }
+  .sidebar-foot { margin-left: auto; flex: none; }
+  .engine-chip, .sidebar-meta span { display: none; }
+
+  .main { overflow-y: auto; overflow-x: hidden; }
+  .view { padding: 14px 14px calc(28px + env(safe-area-inset-bottom)); }
+
+  .topbar { padding: 12px 14px; flex-direction: column; align-items: stretch; gap: 10px; }
+  .topbar-title h1 { font-size: 20px; }
+  .topbar-title p { font-size: 12.4px; }
+  .topbar-actions { gap: 7px; }
+  .topbar-actions .btn { flex: 1 1 auto; justify-content: center; padding: 9px 11px; font-size: 12.6px; }
+
+  .stat-grid { gap: 10px; margin-bottom: 18px; }
+  .stat { padding: 14px; }
+  .stat-value { font-size: 22px; }
+
+  .drive-grid { grid-template-columns: 1fr; gap: 11px; }
+  .drive-card { padding: 14px; }
+  .drive-actions { flex-wrap: wrap; }
+  .drive-actions .btn { flex: 1 1 30%; }
+  .drive-foot { flex-wrap: wrap; gap: 6px; }
+
+  .banner { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .banner .btn { width: 100%; }
+
+  /* tables scroll instead of squeezing */
+  .table-card { padding: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table { min-width: 620px; }
+
+  /* modals become full-height sheets */
+  .modal-root { place-items: stretch; }
+  .modal {
+    width: 100%;
+    max-width: 100%;
+    height: 100vh;
+    max-height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+  .modal-head { padding: 16px 16px 0; }
+  .modal-body { padding: 14px 16px; }
+  .modal-foot {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .modal-foot .btn { flex: 1 1 auto; justify-content: center; }
+
+  .provider-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+  .field-row { flex-direction: column; align-items: stretch; gap: 7px; }
+  .field-row .select.compact, .field-row .input { width: 100%; }
+
+  .analytics-totals { flex-wrap: wrap; gap: 12px 18px; }
+  .analytics-list { gap: 8px; }
+  .analytics-row { grid-template-columns: 1fr; gap: 8px; padding: 10px; }
+  .analytics-row .nums { text-align: left; }
+
+  .split { grid-template-columns: 1fr; gap: 11px; }
+  .toasts {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  .toast { width: 100%; }
+  .log-row { grid-template-columns: 52px 48px 1fr; font-size: 11.4px; }
+}
+
+@media (max-width: 460px) {
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+  .stat-spark, .stat-flow { display: none; }
+  .nav-item span { display: none; }
+  .nav-item { padding: 9px 10px; }
+  .topbar-actions .btn span { display: none; }
+  .segmented button { padding: 7px 10px; font-size: 12px; }
+  .swatches { flex-wrap: wrap; }
+}
+
+/* safer tap targets and no hover-only affordances on touch */
+@media (hover: none) {
+  .drive-card { cursor: default; }
+  .drive-card:hover { transform: none; }
+  .drag-handle { display: none; }
+  .provider-card:hover, .card:hover { transform: none; }
+}
