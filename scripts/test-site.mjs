@@ -45,6 +45,12 @@ check('small-phone breakpoint at 380px', /@media \(max-width: 380px\)/.test(css)
 check('hero flattens on phones', /perspective: none/.test(css) && /\.panel-2, \.panel-3, \.ring/.test(css));
 check('long filenames may wrap', /overflow-wrap: break-word/.test(css) && !/\.btn \{[^}]*white-space: nowrap/.test(css));
 check('download buttons stack on phones', /\.dl-actions \{ flex-direction: column; align-items: stretch; \}/.test(css));
+{
+  const autoFit = (css.match(/repeat\(auto-fit, minmax\(min\(100%/g) || []).length;
+  check('sections stack intrinsically (auto-fit minmax)', autoFit >= 7, `${autoFit} auto-fit tracks`);
+  check('hero stacks without media queries', /\.hero-grid \{[^}]*auto-fit, minmax\(min\(100%, 520px\)/.test(css));
+  check('comparison table has a container query', /@container \(max-width: 560px\)/.test(css));
+}
 
 /* ------------------------------------------------------------------- jsdom */
 const errors = [];

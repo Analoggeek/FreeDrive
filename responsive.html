@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>FreeDrive — responsive check</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: clamp(14px, 3vw, 28px);
+    background: #05060d; color: #eef1ff;
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  h1 { font-size: clamp(18px, 2.4vw, 24px); margin: 0 0 6px; letter-spacing: -0.02em; }
+  p.hint { margin: 0 0 20px; color: #9aa3bd; font-size: 13.5px; max-width: 90ch; }
+  .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+  .frame { border: 1px solid rgba(255,255,255,.12); border-radius: 16px; overflow: hidden; background: #0a0c16; }
+  .frame-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 12px; font-size: 12px; color: #9aa3bd;
+    border-bottom: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.04);
+  }
+  .frame-head b { color: #e6e9f7; font-size: 12.5px; }
+  .frame-head a { color: #8ff0ff; text-decoration: none; font-weight: 600; }
+  .frame-body { position: relative; height: 640px; overflow: hidden; }
+  .frame-body iframe { position: absolute; top: 0; left: 0; border: 0; background: #05060d; }
+  .note {
+    margin-top: 22px; padding: 12px 14px; border-radius: 12px; font-size: 12.5px; line-height: 1.65;
+    background: rgba(124,92,255,.09); border: 1px solid rgba(124,92,255,.28); color: #c9cff5;
+  }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 5px; }
+</style>
+</head>
+<body>
+  <h1>Responsive check</h1>
+  <p class="hint">
+    The real page, inside frames of exact device widths — 390 px (iPhone), 430 px (large phone) and
+    768 px (tablet). These frames are the viewport as far as CSS is concerned, so if a layout is going
+    to stack, you'll see it here. The dashboard has its own preview server (port 8090) and uses the
+    same technique.
+  </p>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="note">
+    <strong>Why this exists:</strong> a page can look like it never stacked when it is rendered inside
+    a fixed, wide frame and then scaled down — media queries see that wide frame, not the phone. These
+    frames are the real thing: if the layout stacks here, the CSS is correct and the outer container is
+    what needs the fix. Tip: open <code>/responsive.html</code> directly in the phone browser.
+  </div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const targets = [
+    { width: 390, label: 'iPhone · 390 px', src: './' },
+    { width: 430, label: 'Large phone · 430 px', src: './' },
+    { width: 768, label: 'Tablet · 768 px', src: './' },
+  ];
+
+  // ?add=<url>&w=390&label=Dashboard — frame any other local page too
+  if (params.get('add')) {
+    targets.push({
+      width: Number(params.get('w')) || 390,
+      label: params.get('label') || params.get('add'),
+      src: params.get('add'),
+    });
+  }
+
+  const grid = document.getElementById('grid');
+  for (const t of targets) {
+    const shell = document.createElement('div');
+    shell.className = 'frame';
+    shell.innerHTML = `
+      <div class="frame-head">
+        <b></b>
+        <a target="_blank" rel="noreferrer">open ↗</a>
+      </div>
+      <div class="frame-body"><iframe loading="lazy" title=""></iframe></div>`;
+    shell.querySelector('b').textContent = t.label;
+    const link = shell.querySelector('a');
+    link.href = t.src;
+    const frame = shell.querySelector('iframe');
+    frame.src = t.src;
+    frame.width = String(t.width);
+    frame.style.height = '1900px';
+    frame.style.width = `${t.width}px`;
+    // shrink-to-fit when the check page itself is narrower than the frame
+    requestAnimationFrame(() => {
+      const body = shell.querySelector('.frame-body');
+      const avail = body.clientWidth;
+      const scale = Math.min(1, avail / t.width);
+      frame.style.transform = `scale(${scale})`;
+      frame.style.transformOrigin = 'top left';
+      body.style.height = `${Math.round(640 * scale)}px`;
+    });
+    grid.appendChild(shell);
+  }
+</script>
+</body>
+</html>
