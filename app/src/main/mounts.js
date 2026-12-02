@@ -367,7 +367,13 @@ function startPolling() {
         const delta = Math.max(0, (stats.bytes ?? 0) - (runtime.lastSampleBytes || 0));
         runtime.lastSampleBytes = stats.bytes ?? 0;
         if (delta > 0) runtime.sessionBytes += delta;
-        if (delta > 0 || (stats.transferring || []).length) runtime.lastActivityAt = Date.now();
+        // Browsing folders moves no bytes, so metadata work (checks/transfers) also
+        // counts as activity — an idle timer must not pull a drive out from under Explorer.
+        const metaWork =
+          (stats.checks ?? 0) !== (runtime.lastChecks ?? 0) || (stats.transfers ?? 0) !== (runtime.lastTransfers ?? 0);
+        runtime.lastChecks = stats.checks ?? 0;
+        runtime.lastTransfers = stats.transfers ?? 0;
+        if (delta > 0 || metaWork || (stats.transferring || []).length) runtime.lastActivityAt = Date.now();
         runtime.history.push({
           t: Date.now(),
           speed: Math.round(stats.speed ?? 0),

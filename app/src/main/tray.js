@@ -138,6 +138,12 @@ function startTray({ port, token, url }) {
       ['-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', scriptPath, '-Port', String(port), '-Token', token, '-IconPath', icon, '-Url', url],
       { windowsHide: true, stdio: 'ignore', detached: false },
     );
+    // A missing powershell.exe arrives as an async 'error' event; swallow it so a
+    // failed tray never takes the whole app down.
+    trayProcess.on('error', (error) => {
+      store.log('tray', `Tray host failed: ${error.message}`);
+      trayProcess = null;
+    });
     trayProcess.on('exit', () => {
       trayProcess = null;
     });
