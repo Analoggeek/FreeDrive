@@ -1,213 +1,339 @@
 <div align="center">
 
-<img src="app/build/logo.svg" width="96" alt="FreeDrive" />
+<img src="app/build/logo.svg" width="112" alt="FreeDrive" />
 
 # FreeDrive
 
-**Unlimited cloud drives on Windows. Every account, a real drive letter.**
+**Every cloud account, a real drive letter on Windows.**
 
-[![Release](https://img.shields.io/github/v/release/Analoggeek/FreeDrive?color=6366f1)](https://github.com/Analoggeek/FreeDrive/releases/latest)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-22d3ee)](https://github.com/Analoggeek/FreeDrive/releases/latest)
+One `Setup.exe`. No account, no subscription, no drive limit.
+
+[![Release](https://img.shields.io/github/v/release/Analoggeek/FreeDrive?color=6366f1&label=release)](https://github.com/Analoggeek/FreeDrive/releases/latest)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-22d3ee)](#install)
 [![License](https://img.shields.io/badge/license-MIT-8b5cf6)](LICENSE)
-[![Providers](https://img.shields.io/badge/providers-33%20built--in%20%C2%B7%2074%20with%20extra%20pack-34d399)](#-supported-providers)
+[![Providers](https://img.shields.io/badge/providers-33%20one--click%20%C2%B7%2074%20with%20extra%20pack-34d399)](#supported-providers)
+[![Runtime](https://img.shields.io/badge/runtime-Node%2022%20SEA-f472b6)](#how-it-works)
 
-[Download](#-install) · [Website](website/index.html) · [Providers](#-supported-providers) · [Build from source](#-build-from-source) · [FAQ](#-faq)
+[Download](#install) · [Features](#features) · [Providers](#supported-providers) · [Architecture](#how-it-works) · [Build](#build-from-source) · [FAQ](#faq)
 
 </div>
 
 ---
 
-FreeDrive turns cloud accounts into genuine Windows drive letters — `G:`, `T:`, `M:` — that any
-program can open, save into, drag files onto, and `robocopy`. It is a Windows desktop app with a
-modern dashboard, no account and no subscription: **one Setup.exe, unlimited drives.**
-
-It is a from-scratch rebuild of the idea behind
-[LocalDrive](https://github.com/RaveroCreates/LocalDrive) (one TeraBox mount), keeping what worked
-(WinFsp, a real drive letter, a one-file installer) and removing the ceiling.
-
-> **New in 1.1** — a new **F:** app icon, every drive shows the account signed in, sign-ins use a
-> disposable browser profile (pick any of your accounts), plus session analytics with sparklines,
-> drag-to-reorder, a tray icon, idle auto-unmount, cache expiry, low-bandwidth mode and four accents.
-> [Changelog](CHANGELOG.md) · [Release notes](docs/release-notes/v1.1.1.md)
+FreeDrive turns cloud accounts into genuine Windows drive letters — `G:`, `T:`, `M:` — that any program
+can open, save into, drag files onto and `robocopy`. Everything runs locally: a single self-contained
+executable contains the dashboard, a tuned [rclone](https://rclone.org) engine and the Windows glue.
 
 ```
-┌──────────────── FreeDrive ────────────────┐
-│  Work Drive      G:  ● mounted             │   Google Drive
-│  OneDrive 1 TB   H:  ● mounted             │   Microsoft OneDrive
-│  TeraBox 1 TB    T:  ○ ready               │   TeraBox (extra pack)
-│  Media Vault     M:  ● mounted             │   Amazon S3
-│  Home NAS        N:  ▲ needs driver        │   SMB
-└────────────────────────────────────────────┘
+┌──────────────── FreeDrive ──────────────────────────────────────┐
+│  Work Drive        G:  ● mounted   132 GB of 200 GB   ▲ 4.2 MB/s │  Google Drive
+│  OneDrive Family   H:  ● mounted    62 GB of 1 TB     ▲ 1.8 MB/s │  Microsoft OneDrive
+│  TeraBox 1 TB      T:  ○ offline   340 GB of 1 TB                │  TeraBox (extra pack)
+│  Media Vault       M:  ● mounted   480 GB of 5 TB     ▲ 6.4 MB/s │  Amazon S3
+│  Home NAS          N:  ▲ needs driver                            │  SMB share
+└──────────────────────────────────────────────────────────────────┘
 ```
 
-## ✨ What makes it different
+## Contents
+
+- [Why FreeDrive](#why-freedrive)
+- [Install](#install)
+- [Connect your first drive](#connect-your-first-drive)
+- [Features](#features)
+- [Supported providers](#supported-providers)
+- [Settings reference](#settings-reference)
+- [How it works](#how-it-works)
+- [Security model](#security-model)
+- [Build from source](#build-from-source)
+- [Repository layout](#repository-layout)
+- [Troubleshooting](#troubleshooting)
+- [FAQ](#faq)
+- [Credits & licence](#credits--licence)
+
+## Why FreeDrive
+
+FreeDrive is a from-scratch rebuild of the idea behind
+[LocalDrive](https://github.com/RaveroCreates/LocalDrive) — a single TeraBox mount — keeping what
+worked (a real drive letter, WinFsp, a one-file installer) and removing the ceiling.
 
 | | LocalDrive | **FreeDrive** |
 |---|---|---|
 | Providers | 1 (TeraBox) | **33 one-click · 74 with the extra pack** |
 | Drives at once | 1 | **unlimited** |
-| Sign-in | embedded browser | **OAuth in your real browser · cookie capture · credential forms** |
+| Sign-in | embedded browser | **OAuth in your browser · cookie capture · credential forms** |
+| Multi-account sign-in | shared session | **fresh browser profile per sign-in** |
+| Account identity | — | **who is signed in, shown per drive** |
 | Live transfers | — | **per drive, twice per second** |
-| Transfer analytics | — | **session totals, sparklines, idle time** |
-| Account identity | — | **who is signed in, per drive** |
-| Multi-account sign-in | embedded session | **fresh browser profile per sign-in** |
+| Session analytics | — | **totals, average/peak speed, sparklines, idle time** |
 | Quota & cache | — | **both, with per-drive limits** |
-| Tray · idle unmount · bandwidth caps | partial | **all three, configurable** |
+| Cache expiry · idle unmount · bandwidth caps | partial | **all three, configurable** |
+| Tray operation | ✓ | **✓ with a health watchdog** |
 | Engine | fixed build | **bundled rclone + optional extra engines** |
 | Auto-mount at login | — | **per drive** |
 | Source | closed | **MIT** |
 
-- **Truly unlimited.** Every drive is its own supervised engine process with its own drive letter,
-  cache folder, RC port and log. One drive failing never disturbs another.
-- **A real desktop app.** A single `Setup.exe` (Node.js single-executable application) that installs
-  itself into `%LOCALAPPDATA%\Programs\FreeDrive`, adds Start-Menu/Desktop shortcuts, registers an
-  uninstaller, and opens a native-feeling dashboard in an Edge app window.
-- **No console windows, no scripts to run, no PATH editing.**
-- **Speed-first mount profile.** Full VFS cache, 32 MB read chunks, 2 GB chunk ceiling, 64 MB
-  read-ahead, `--fast-list`, a 6-transfer write pipeline — tuned for Explorer, not for benchmarks.
-- **Tidy by default.** Clear a drive's stuffed cache folder from its settings, or restart every mount
-  after changing flags — no stale 20 GB cache folder hiding in AppData.
-- **Honest telemetry.** Throughput, in-flight transfers, cache bytes and provider quota come from the
-  engine's own remote-control API over loopback.
-- **Knows whose drive it is.** Every card shows the account that is actually signed in (address, plan
-  where the provider exposes it). Sign-ins run in a throw-away browser profile so the provider always
-  offers its account picker — add a second Google or Microsoft account without signing the first one
-  out — and the profile is wiped as soon as the token is captured.
-- **Runs itself.** A tray icon mounts everything, unmounts everything, opens the dashboard or quits;
-  a watchdog restarts the icon if it dies. Idle drives unmount themselves after a window you choose,
-  cached copies expire on a schedule, and low-bandwidth mode caps mounts at 3 MB/s for metered links.
-- **Analytics you can read.** Session bytes moved, average and peak throughput, and a sparkline per
-  drive. Drag the cards to order drives the way you think about them — the order is stored and used
-  by mount-all and by the tray.
-- **Private by construction.** The dashboard binds `127.0.0.1`, every request needs a per-session
-  token, the config is ACL-locked to your Windows user, and there is no FreeDrive server to phone home.
+### The short version
 
-## 🚀 Install
+- **Truly unlimited.** Each drive is its own supervised engine process with its own letter, cache
+  folder, remote-control port and log. One failing drive never disturbs another.
+- **A real desktop app.** One `Setup.exe` installs into `%LOCALAPPDATA%\Programs\FreeDrive`, adds
+  shortcuts, registers an uninstaller and opens the dashboard in an Edge app window. No console
+  windows, no scripts, no `PATH` edits.
+- **Built for Explorer, not benchmarks.** Full VFS cache, 32 MB read chunks up to 2 GB, 64 MB
+  read-ahead, 5-second write-back, a six-transfer write pipeline, and a readiness check that waits for
+  the engine **and** the mount point before reporting success.
+- **Honest telemetry.** Throughput, in-flight transfers, cache bytes and quota come from rclone's own
+  remote-control API over loopback — the same numbers the engine is acting on.
+- **Private by construction.** The dashboard binds `127.0.0.1`, every request carries a per-launch
+  token, the config file is ACL-locked to your Windows user, and there is no FreeDrive server to
+  phone home to.
 
-1. Download **`FreeDrive-1.1.1-Setup-win-x64.exe`** from [Releases](https://github.com/Analoggeek/FreeDrive/releases/latest)
-   (≈117 MB, self-contained).
-2. Run it. Windows may show *"unknown publisher"* — the build is not code-signed; the SHA-256 of the
-   release asset is published next to it and every line of source is in this repository.
+## Install
+
+1. Download **`FreeDrive-1.1.1-Setup-win-x64.exe`** (~117 MB, self-contained) from
+   [Releases](https://github.com/Analoggeek/FreeDrive/releases/latest).
+2. Run it. Windows may warn that the publisher is unknown — the build is not code-signed. Compare the
+   SHA-256 published with the release against your download, or
+   [build it yourself](#build-from-source).
 3. The dashboard opens. If WinFsp is missing, a banner offers the official signed driver — approve the
    UAC prompt once.
-4. **Add drive** → pick a provider → sign in → choose a letter → **Connect**.
+4. Click **Add drive**, choose a provider, sign in, pick a letter, press **Connect**.
 
-FreeDrive lives in `%LOCALAPPDATA%\Programs\FreeDrive`; your settings, `rclone.conf`, cache and logs
-live in `%LOCALAPPDATA%\FreeDrive`. Nothing is installed system-wide.
+| | |
+|---|---|
+| Installs to | `%LOCALAPPDATA%\Programs\FreeDrive` (per user, no admin needed) |
+| Data, settings, cache, logs | `%LOCALAPPDATA%\FreeDrive` |
+| Dashboard | `http://127.0.0.1:<random port>`, window opened in Edge/Chrome app mode |
+| Uninstall | Windows *Apps & features*, or *Settings → Uninstall* inside the app |
 
-### Hindi / Hinglish quick start
+Upgrading means running the newer setup file over the old install — drives, settings and `rclone.conf`
+are preserved. Mounted drives are disconnected during the upgrade; remount from the dashboard or tray.
 
-1. Release page se `FreeDrive-Setup-win-x64.exe` download karo.
-2. Install karo → dashboard khulega. Agar WinFsp missing ho to banner me **Install driver** dabao (ek
-   UAC prompt aayega).
-3. **Add drive** → provider choose karo (Google Drive / OneDrive / TeraBox / S3 / WebDAV…) →
-   browser me sign-in karo → letter chuno (jaise `G:`) → **Connect**.
-4. Ab File Explorer me `G:` par apna cloud dikhega. Jitne chahe utne drives add karo — koi limit nahi.
+## Connect your first drive
 
-## 🔌 Supported providers
+1. **Pick a provider.** Search the catalog or scan categories: cloud storage, photos, object storage,
+   servers & NAS, self-hosted, extras.
+2. **Sign in where the provider expects.**
+   - *OAuth* providers (Google, Microsoft, Dropbox, Box…) open the real consent page in a throw-away
+     browser profile, so the account picker always appears and the profile is deleted once the token
+     is captured.
+   - *Cookie* providers (TeraBox) open a separate sign-in window; the session cookie is read over the
+     DevTools protocol. Your password never enters FreeDrive.
+   - *Form* providers (S3, B2, WebDAV, SFTP, SMB…) take the endpoint and keys directly.
+3. **Choose a letter.** FreeDrive suggests free letters and refuses duplicates.
+4. **Connect.** The drive appears in Explorer within a second or two.
 
-Built into the bundled engine (no extra download):
+Hindi/Hinglish walkthrough: [`docs/quickstart-hinglish.md`](docs/quickstart-hinglish.md).
 
-`Google Drive` · `OneDrive` · `SharePoint` · `Dropbox` · `Box` · `pCloud` · `MEGA` ·
-`Proton Drive` · `Yandex Disk` · `Jottacloud` · `Koofr` · `Google Photos` · `Amazon S3` ·
-`Cloudflare R2` · `MinIO` · `Backblaze B2` · `Azure Blob` · `Google Cloud Storage` · `Storj` ·
-`OpenStack Swift` · `WebDAV` (Nextcloud, ownCloud, Synology…) · `SFTP` · `FTP/FTPS` · `HTTP` ·
-`Local / network folder` · **and every other backend of rclone** through *Advanced* flags.
+## Features
 
-**Extra Engines pack** (Settings → Engine, one click) adds TeraBox, SMB, PikPak, iCloud Drive, Filen,
-1fichier, Internxt, Ulož.to, Zoho WorkDrive, OpenDrive and more — 74 backends in total.
+### Drives and mounting
 
-## 🔐 Security model
+- **Unlimited simultaneous mounts**, each with its own letter, cache folder, RC port and log file.
+- **Per-drive lifecycle:** mount, unmount, remount, test connection, open in Explorer.
+- **Mount all / unmount all**, from the dashboard or the tray.
+- **Auto-mount per drive at login**, plus optional *Start with Windows*.
+- **Drag to reorder** cards; the order drives mount-all, the table and the tray menu.
+- **Read-only** mode and **extra engine flags** per drive for edge cases.
 
-- Dashboard + API on `127.0.0.1` only, guarded by a random 192-bit token created per launch and
-  injected into the page; unauthenticated requests get `401`, foreign `Host` headers get `403`.
-- Secrets never enter `settings.json`. Credentials are written to `rclone.conf` (passwords
-  rclone-obscured) which is ACL-restricted to the current Windows user with `icacls`.
-- Provider sign-in happens where the provider expects it: OAuth in your default browser through
-  rclone's loopback flow; TeraBox in a throw-away browser profile read over the DevTools protocol.
-- Mount logs and API errors are redacted (tokens, cookies, signed URLs) before they surface.
-- WinFsp is downloaded from `github.com/winfsp/winfsp/releases`, its Authenticode signature is
-  verified, and only then is `msiexec` started with elevation.
+### Accounts and identity
 
-Found a problem? Please open an issue with the *sanitised* log lines from Settings → Logs.
+- **Account shown per drive** — the address (and plan, where the provider exposes it) is read with
+  `rclone config userinfo` and stored, so three Google accounts never get mixed up.
+- **Refresh account info** for one drive or all of them at once.
+- **Multi-account sign-in by design:** every OAuth/cookie sign-in uses a fresh browser profile.
 
-## 🧱 How it works
+### Dashboard and analytics
+
+- Live throughput, quota, cache size and in-flight transfers, twice a second.
+- **Session analytics**: bytes moved, average and peak speed, idle time, and a per-drive sparkline.
+- **Event log** with redacted secrets, one click to copy diagnostics.
+- Light and dark themes, four accent colours (Aurora, Emerald, Sunset, Mono).
+
+### Automation and housekeeping
+
+- **Tray icon**: open dashboard, mount all, unmount all, quit — with a status line and a watchdog that
+  closes the icon if the backend disappears.
+- **Idle auto-unmount** after 15/30/60 minutes; folder browsing counts as activity, so a drive is never
+  pulled out from under Explorer.
+- **Cache expiry** (`--vfs-cache-max-age`): 1 hour, 24 hours, 3 days, 7 days or never.
+- **Low-bandwidth mode**: caps every mount at 3 MB/s for metered links and gaming.
+- **Apply to running drives** restarts every mount so new flags take effect immediately.
+- **Clear cached data** per drive, reporting the bytes freed.
+
+### Safety
+
+- **Readiness = two signals.** A mount is reported ready only when the RC endpoint answers *and* the
+  mount point resolves — the double check that kills the "mounted but empty" bug.
+- **Graceful unmount.** Pending uploads are flushed before the drive disappears.
+- **Redacted logs.** Tokens, cookies and signed URLs never reach the log or the API.
+- **Signed driver only.** WinFsp is downloaded from its official release page, its Authenticode
+  signature verified, and only then installed with elevation.
+
+## Supported providers
+
+**Built in — 33 one-click providers (bundled engine):**
+
+| Category | Providers |
+|---|---|
+| Cloud storage | Google Drive · Microsoft OneDrive · Dropbox · Box · pCloud · MEGA · Proton Drive · Yandex Disk · Jottacloud · Koofr |
+| Photos | Google Photos |
+| Object storage | Amazon S3 · Backblaze B2 · Azure Blob Storage · Google Cloud Storage · Storj · OpenStack Swift |
+| Servers & NAS | WebDAV (Nextcloud, ownCloud, Synology…) · SFTP · FTP/FTPS · WebDAV/HTTP listing |
+| Self-hosted & local | Seafile · Local / network folder (including `\\NAS\share`) |
+
+**Extra Engines pack** (one click in *Settings → Engine*): TeraBox, PikPak, iCloud Drive,
+SMB/Windows shares, Internxt, 1fichier, Filen, Zoho WorkDrive, OpenDrive, Ulož.to — **74 backends in
+total**. Anything else rclone supports can be configured through *Advanced* flags.
+
+## Settings reference
+
+| Setting | Default | What it does |
+|---|---|---|
+| Start with Windows | off | Adds an `HKCU\…\Run` entry for the installed app |
+| Mount drives at launch | on | Mounts drives marked *Mount at startup* when the app starts |
+| System tray icon | on | Mount/unmount/quit from the notification area |
+| Cache limit per drive | 20 GB | `--vfs-cache-max-size` |
+| Cache expiry | 3 days | `--vfs-cache-max-age` (1 h / 24 h / 3 d / 7 d / never) |
+| Unmount idle drives | never | Auto-unmount after 15/30/60 minutes of inactivity |
+| Bandwidth limit | — | Explicit `--bwlimit` value |
+| Low-bandwidth mode | off | Caps mounts at 3 MB/s when no explicit limit is set |
+| Confirm before unmount | off | Ask before a drive disappears from Explorer |
+| Close to tray | on | Closing the window keeps mounts alive |
+| Extra engine flags | — | Appended to every mount command |
+| Theme / accent | dark / aurora | Appearance only |
+
+## How it works
 
 ```
-FreeDrive.exe  (Node.js 22 SEA, GUI subsystem)
+FreeDrive.exe  (Node.js 22 single-executable application, GUI subsystem)
  ├─ HTTP server on 127.0.0.1:<random> ── dashboard UI (Edge app window) + JSON API + SSE
  ├─ mount supervisor ─┬─ rclone.exe mount fd_a1: G:  --rc 127.0.0.1:47901
  │                    ├─ rclone.exe mount fd_b2: H:  --rc 127.0.0.1:47902
  │                    └─ …            unlimited …
- ├─ engine wrapper    ─ config create/delete, about, lsjson probes, obscure
+ ├─ engine wrapper    ─ config create/delete, userinfo, about, lsjson probes, obscure
  ├─ Windows glue      ─ WinFsp detection/install, drive letters, shortcuts, autostart, ACLs
+ ├─ tray host         ─ PowerShell WinForms icon using the same token-guarded API
  └─ %LOCALAPPDATA%\FreeDrive ─ settings.json · rclone.conf · cache/<drive> · logs/
 ```
 
-An rclone mount is "ready" only when its RC endpoint answers **and** the mount point resolves — that
-double check is what stops the "mounted but empty" bug that single-signal waiters hit.
+The installer is built without a Windows toolchain: esbuild bundles the main process, the rclone
+engine and the UI are compressed into a payload, the icon and version resources are patched with
+`resedit`, the SEA sentinel fuse is flipped, and the blob is injected as an
+`RT_RCDATA/NODE_SEA_BLOB` resource by a purpose-built PE writer (`scripts/pe-sea.mjs`) — because
+postject and LIEF corrupt this Node build's relocations.
 
-## 🛠 Build from source
+**Mount profile:** `--vfs-cache-mode full`, 32 MB read chunks (2 GB ceiling), 64 MB read-ahead,
+32 MB buffer, `--vfs-write-back 5s`, `--dir-cache-time 20s`, `--poll-interval 15s`, `--attr-timeout 2s`,
+`--transfers 6`, `--checkers 12`, `--tpslimit 12`, `--umask 000`, a per-drive cache directory, and an
+unauthenticated RC endpoint bound to loopback only.
 
-Requirements: Node.js 22.x (Linux, macOS or Windows). No C toolchain, no Wine, no SDKs.
+## Security model
+
+- Dashboard and API bind **`127.0.0.1`**; every request needs a random per-launch token injected into
+  the page. Unauthenticated calls get `401`, foreign `Host` headers get `403`.
+- Secrets never enter `settings.json`. Credentials live in `rclone.conf` (passwords rclone-obscured),
+  locked to the current Windows user with `icacls`.
+- Sign-in happens where the provider expects it — your browser (OAuth loopback flow) or a disposable
+  profile for cookie capture — never through a proxy that sees your password.
+- Logs and API errors are redacted before they surface (tokens, cookies, signed URLs).
+- No telemetry, no analytics, no update pings.
+
+Found a vulnerability? Please open a private report through GitHub Security Advisories, or an issue
+with sanitised log lines.
+
+## Build from source
+
+**Requirements:** Node.js 22.x on Linux, macOS or Windows. No C toolchain, no Wine, no Windows SDK.
 
 ```bash
-npm install          # esbuild, pe-library(through resedit), sharp, jsdom for tests
-npm run vendor       # downloads vendor/win/node.exe + vendor/engine/rclone.exe from the npm registry
-npm run icons        # renders app/build/logo.svg → PNG + multi-resolution .ico
-npm run build        # → dist/FreeDrive-1.1.1-Setup-win-x64.exe  (+ .sha256)
+npm install        # esbuild, resedit/pe-library, sharp, jsdom (tests)
+npm run vendor     # fetch vendor/win/node.exe + vendor/engine/rclone.exe from the npm registry
+npm run icons      # render app/build/logo.svg → PNGs, .ico, website assets, social card
+npm run build      # → dist/FreeDrive-1.1.1-Setup-win-x64.exe (+ .sha256)
 ```
 
-`npm run build` bundles the main process with esbuild, compresses the rclone engine, emits a Node.js
-single-executable blob, patches the icon and version resources with `resedit`, flips the SEA sentinel
-fuse, and injects the payload as an `RT_RCDATA / NODE_SEA_BLOB` resource with a small purpose-built PE
-writer (`scripts/pe-sea.mjs`) — because postject/LIEF corrupts this Node build's relocations.
+| Command | Purpose |
+|---|---|
+| `npm run build` | Full Windows installer with embedded engine and UI |
+| `npm run icons` | Regenerate every icon, favicon and the Open Graph card from one master SVG |
+| `node scripts/demo.mjs --port 8090` | Serve the real dashboard against a simulated backend |
+| `node scripts/test-ui.mjs` | Headless jsdom smoke test — renders, navigates, opens the wizard |
+| `node app/src/main/index.js --dev --background` | Run the backend locally with a dev data directory |
 
-Useful commands:
+The browser dashboard is plain HTML, CSS and JavaScript — no framework, no build step, so UI changes
+are visible in the preview server immediately.
 
-```bash
-npm run preview      # serve the real dashboard against a simulated backend (any browser)
-node scripts/test-ui.mjs   # headless jsdom smoke test of the whole UI
+## Repository layout
+
+```
+app/src/main/         application core: server, mounts, engine, providers, installer, Windows glue, tray
+app/src/renderer/     dashboard UI — vanilla HTML/CSS/JS
+app/build/            master logo + generated icons
+scripts/              vendor fetch, icon/social render, PE/SEA builder, preview backend, UI test
+website/              static marketing site
+docs/                 release notes, Hindi quick start
+.github/workflows/    Windows CI that builds and publishes a release
 ```
 
-## 📁 Repository layout
+## Troubleshooting
 
-```
-app/src/main/        application core (server, mounts, engine, installer, Windows glue)
-app/src/renderer/    dashboard UI — plain HTML/CSS/JS, no framework
-app/build/           logo + generated icons
-scripts/             vendor fetch, icon render, PE/SEA builder, preview server, UI test
-website/             marketing site (static, no build step)
-.github/workflows/   Windows CI that builds and publishes releases
-```
+| Symptom | Likely cause and fix |
+|---|---|
+| SmartScreen: "Unknown publisher" | Expected — the build is not code-signed. Verify the SHA-256, then *More info → Run anyway* |
+| Banner: "WinFsp is not installed" | Click **Install driver** and approve the UAC prompt once |
+| "Drive G: is already used" | Pick another letter in the drive's settings, or unmount whatever holds `G:` |
+| Drive mounts but Explorer shows it empty | Check the drive's log in *Activity → Log*; usually an expired sign-in |
+| TeraBox: "No session cookie appeared" | Sign in again from the drive's settings; the cookie expires periodically |
+| 401 from the dashboard | The window lost its session token — reopen from the tray or Start menu |
+| Port already in use | FreeDrive picks a random loopback port; another instance is probably running |
+| Unmount hangs | Pending uploads are being flushed — wait, or check *Activity* for the transfer |
 
-## ❓ FAQ
+Diagnostics live in *Settings → Logs* (one click to copy) and
+`%LOCALAPPDATA%\FreeDrive\logs\`.
+
+## FAQ
 
 **Is it really unlimited?** Yes — no licence, account or drive limit. Each mount is an independent
-process; the practical limit is free drive letters and RAM.
+process; the practical limits are free drive letters and available RAM.
 
-**Does it need WinFsp?** Yes, on Windows. FreeDrive installs the official signed driver for you,
-once, with your approval.
+**Do I need WinFsp?** On Windows, yes. FreeDrive installs the official signed driver once, with your
+approval.
 
-**Where do credentials go?** `%LOCALAPPDATA%\FreeDrive\rclone.conf`, ACL-locked to your user.
-Nothing is sent to us — there is no "us".
+**Where do credentials go?** `%LOCALAPPDATA%\FreeDrive\rclone.conf`, ACL-locked to your Windows user.
+Nothing is uploaded anywhere.
 
 **Can I mount a folder instead of a cloud account?** Yes — the *Local / network folder* provider gives
-any folder (even a `\\NAS\share` UNC path) its own drive letter.
+any folder, including a UNC path such as `\\NAS\share`, its own drive letter.
 
-**Why does SmartScreen complain?** The binary is not code-signed with a paid certificate. Verify the
-SHA-256 from the release page and build it yourself if you prefer.
+**Does it work offline?** The app and mounted caches work without internet; new data needs the
+provider. A mount whose sign-in expired shows an error rather than a silently empty drive.
 
-**TeraBox stopped working.** TeraBox support is community-maintained and unofficial; the service can
-change at any time. Try *Sign in again* in the drive's settings, then update the Extra Engines pack.
+**Which Windows versions?** Windows 10 (1809+) and Windows 11, x64. ARM64 is not built yet.
 
-## 📜 Credits & licence
+**Can I run it on macOS or Linux?** The dashboard runs anywhere Node.js runs (`npm run preview`), but
+mounts are Windows-only (WinFsp).
 
-MIT licensed (see [LICENSE](LICENSE)). Powered by [rclone](https://rclone.org) (MIT) and
-[WinFsp](https://winfsp.dev) (GPLv3 + FLOSS exception, installed separately), running on
-[Node.js](https://nodejs.org) (MIT). TeraBox and other extra backends come from
-[rclone-extra](https://github.com/gulp79/rclone-extra) (MIT). Full details in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+**Is TeraBox supported officially?** No. TeraBox comes from the community-maintained rclone-extra
+backend and the service can change at any time.
+
+## Roadmap
+
+- ARM64 build.
+- Optional code signing so SmartScreen stays quiet.
+- Per-drive speed graphs beyond the session window.
+- Provider-specific quick actions (share link, recycle bin) where the API allows.
+
+## Credits & licence
+
+MIT licensed — see [LICENSE](LICENSE). Built on [rclone](https://rclone.org) (MIT),
+[WinFsp](https://winfsp.dev) (GPLv3 with a FLOSS exception, installed separately),
+[Node.js](https://nodejs.org) (MIT) and [rclone-extra](https://github.com/gulp79/rclone-extra) (MIT).
+Full details in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 FreeDrive is an independent project and is not affiliated with Google, Microsoft, Dropbox, TeraBox or
 any other provider. Provider names are trademarks of their respective owners.
+
+<div align="center">
+<sub><a href="#freedrive">Back to top</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://github.com/Analoggeek/FreeDrive/releases">Releases</a> · <a href="website/index.html">Website</a></sub>
+</div>
