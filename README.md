@@ -48,7 +48,8 @@ executable contains the dashboard, a tuned [rclone](https://rclone.org) engine a
 - [Repository layout](#repository-layout)
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
-- [Credits & licence](#credits--licence)
+- [Roadmap](#roadmap)
+- [Credits and licence](#credits-and-licence)
 
 ## Why FreeDrive
 
@@ -324,7 +325,7 @@ backend and the service can change at any time.
 - Per-drive speed graphs beyond the session window.
 - Provider-specific quick actions (share link, recycle bin) where the API allows.
 
-## Credits & licence
+## Credits and licence
 
 MIT licensed — see [LICENSE](LICENSE). Built on [rclone](https://rclone.org) (MIT),
 [WinFsp](https://winfsp.dev) (GPLv3 with a FLOSS exception, installed separately),
