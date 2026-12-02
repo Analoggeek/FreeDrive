@@ -260,7 +260,8 @@ npm run build      # → dist/FreeDrive-1.1.2-Setup-win-x64.exe (+ .sha256)
 | `npm run icons` | Regenerate every icon, favicon and the Open Graph card from one master SVG |
 | `npm run site` | Serve the marketing site (root `index.html`) on `localhost:8080` |
 | `node scripts/demo.mjs --port 8090` | Serve the real dashboard against a simulated backend |
-| `node scripts/test-ui.mjs` | Headless jsdom smoke test — renders, navigates, opens the wizard |
+| `node scripts/test-ui.mjs` | Headless jsdom smoke test of the dashboard — renders, navigates, opens the wizard |
+| `node scripts/test-site.mjs` | Headless checks for the marketing site — links, ids, drawer, breakpoints |
 | `node app/src/main/index.js --dev --background` | Run the backend locally with a dev data directory |
 
 The browser dashboard is plain HTML, CSS and JavaScript — no framework, no build step, so UI changes
