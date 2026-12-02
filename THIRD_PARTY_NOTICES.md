@@ -1,6 +1,7 @@
 # Third-party notices
 
-FreeDrive is MIT licensed. It bundles or downloads the following components.
+FreeDrive is **proprietary software** (see [LICENSE](LICENSE)) by **Analoggeek**. It bundles or downloads
+the following third-party open-source components, which remain under their own licenses.
 
 ## rclone
 

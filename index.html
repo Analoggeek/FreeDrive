@@ -3,77 +3,179 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>FreeDrive — unlimited cloud drives for Windows</title>
-<meta name="description" content="FreeDrive turns every cloud account — Google Drive, OneDrive, Dropbox, TeraBox, S3, WebDAV, SFTP and 30 more — into a real Windows drive letter. Unlimited drives, one free MIT-licensed app." />
+
+<!-- ─────────────── primary SEO ─────────────── -->
+<title>FreeDrive by Analoggeek — unlimited cloud drives on Windows</title>
+<meta name="description" content="FreeDrive by Analoggeek turns every cloud account — Google Drive, OneDrive, Dropbox, TeraBox, S3, WebDAV, SFTP and 33 providers — into a real Windows drive letter. Unlimited drives, live transfer stats, one app." />
+<meta name="keywords" content="FreeDrive, FreeDrive by Analoggeek, Analoggeek, cloud drive as drive letter, mount Google Drive Windows, mount OneDrive as drive letter, TeraBox mount Windows, rclone GUI Windows, WinFsp, unlimited cloud drives, S3 mount Windows, WebDAV drive Windows, SFTP drive Windows, Windows cloud storage mapper" />
+<meta name="author" content="Analoggeek" />
+<meta name="publisher" content="Analoggeek" />
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
 <meta name="color-scheme" content="dark" />
-<meta name="theme-color" content="#05060d" />
+<meta name="theme-color" content="#05060c" />
+<meta name="application-name" content="FreeDrive" />
+<meta name="apple-mobile-web-app-title" content="FreeDrive" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="copyright" content="© 2026 Analoggeek. All rights reserved." />
+<link rel="canonical" href="https://github.com/Analoggeek/FreeDrive" />
+<link rel="license" href="https://github.com/Analoggeek/FreeDrive/blob/main/LICENSE" />
+
+<!-- ─────────────── social ─────────────── -->
 <meta property="og:type" content="website" />
-<meta property="og:title" content="FreeDrive — unlimited cloud drives for Windows" />
-<meta property="og:description" content="Every cloud account, one Explorer window away. Free Windows app, 33 providers, unlimited mounts." />
+<meta property="og:site_name" content="FreeDrive by Analoggeek" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="FreeDrive by Analoggeek — unlimited cloud drives on Windows" />
+<meta property="og:description" content="Every cloud account, one Explorer window away. 33 providers, unlimited drive letters, live transfer stats. Windows 10 &amp; 11." />
+<meta property="og:url" content="https://github.com/Analoggeek/FreeDrive" />
 <meta property="og:image" content="assets/social.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="FreeDrive by Analoggeek — unlimited cloud drives on Windows" />
 <meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@Analoggeek" />
+<meta name="twitter:creator" content="@Analoggeek" />
+<meta name="twitter:title" content="FreeDrive by Analoggeek — unlimited cloud drives on Windows" />
+<meta name="twitter:description" content="33 cloud providers as real Windows drive letters. Unlimited mounts, live stats, proprietary software by Analoggeek." />
 <meta name="twitter:image" content="assets/social.png" />
+<meta name="twitter:image:alt" content="FreeDrive by Analoggeek" />
+
+<!-- ─────────────── icons & assets ─────────────── -->
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="assets/icon.png" />
+<link rel="manifest" href="manifest.webmanifest" />
 <link rel="preload" href="assets/logo.svg" as="image" type="image/svg+xml" />
 <link rel="stylesheet" href="styles.css" />
+
+<noscript><style>.reveal{opacity:1 !important;transform:none !important}</style></noscript>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "FreeDrive",
-  "applicationCategory": "UtilitiesApplication",
-  "operatingSystem": "Windows 10, Windows 11",
-  "softwareVersion": "1.1.5",
-  "license": "https://opensource.org/licenses/MIT",
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "description": "Turns cloud accounts into real Windows drive letters. Unlimited drives, 33 providers, MIT licensed.",
-  "downloadUrl": "https://github.com/Analoggeek/FreeDrive/releases/latest"
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://github.com/Analoggeek#organization",
+      "name": "Analoggeek",
+      "url": "https://github.com/Analoggeek",
+      "logo": "https://raw.githubusercontent.com/Analoggeek/FreeDrive/main/assets/icon.png"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://github.com/Analoggeek/FreeDrive#website",
+      "url": "https://github.com/Analoggeek/FreeDrive",
+      "name": "FreeDrive by Analoggeek",
+      "inLanguage": "en",
+      "publisher": { "@id": "https://github.com/Analoggeek#organization" }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "FreeDrive",
+      "alternateName": "FreeDrive by Analoggeek",
+      "applicationCategory": "UtilitiesApplication",
+      "applicationSubCategory": "Cloud storage drive mapper",
+      "operatingSystem": "Windows 10, Windows 11",
+      "softwareVersion": "1.2.0",
+      "fileFormat": "application/vnd.microsoft.portable-executable",
+      "fileSize": "117MB",
+      "license": "https://github.com/Analoggeek/FreeDrive/blob/main/LICENSE",
+      "isAccessibleForFree": true,
+      "author": { "@id": "https://github.com/Analoggeek#organization" },
+      "publisher": { "@id": "https://github.com/Analoggeek#organization" },
+      "downloadUrl": "https://github.com/Analoggeek/FreeDrive/releases/latest",
+      "screenshot": "https://raw.githubusercontent.com/Analoggeek/FreeDrive/main/assets/social.png",
+      "description": "Turns cloud accounts into real Windows drive letters. Unlimited drives, 33 built-in providers, live transfer stats. Proprietary software by Analoggeek.",
+      "featureList": [
+        "Unlimited mounted drives",
+        "33 built-in cloud providers",
+        "Real Windows drive letters via WinFsp",
+        "Per-drive live transfer statistics",
+        "Tray control, idle unmount and bandwidth rules"
+      ],
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is FreeDrive really free?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes — FreeDrive is free to download and run for personal use. It is proprietary software by Analoggeek: you can use the official installer, but you may not copy, fork, rebrand or build a replica of it." }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need rclone or WinFsp installed already?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. The engine ships inside the app and the first mount installs the WinFsp driver for you. Nothing else is required." }
+        },
+        {
+          "@type": "Question",
+          "name": "How many drives can I mount?",
+          "acceptedAnswer": { "@type": "Answer", "text": "As many as you have free letters for. Each drive runs its own engine process with its own cache, stats and settings, so one slow provider cannot stall another." }
+        },
+        {
+          "@type": "Question",
+          "name": "Where are my credentials stored?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Locally, in a config file ACL-locked to your Windows user, plus the provider tokens the engine needs for each mount. There is no FreeDrive server and nothing is uploaded anywhere." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work without an internet connection?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Mounted drives need a connection for uncached files, but the VFS cache keeps recently opened files available offline for the age you configure." }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I use it at work or in a company?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Ask first. The license permits personal, non-commercial use of the official installer only. Commercial or internal company deployment needs written permission from Analoggeek." }
+        }
+      ]
+    }
+  ]
 }
 </script>
 </head>
 <body>
 
-<!-- ───────────────────────── cinematic stage ───────────────────────── -->
-<div class="stage" aria-hidden="true">
-  <div class="stage-sky"></div>
-  <div class="aurora a1"></div>
-  <div class="aurora a2"></div>
-  <div class="aurora a3"></div>
-  <div class="stage-floor"></div>
-  <div class="stage-grain"></div>
-  <div class="stage-vignette"></div>
+<!-- ───────────────────────────── backdrop ───────────────────────────── -->
+<div class="bg" aria-hidden="true">
+  <div class="bg-sky"></div>
+  <div class="mesh m1"></div>
+  <div class="mesh m2"></div>
+  <div class="mesh m3"></div>
+  <div class="bg-grid"></div>
+  <div class="bg-grain"></div>
+  <div class="bg-vignette"></div>
 </div>
-<div class="scroll-progress" aria-hidden="true"><i id="progress-bar"></i></div>
 
+<div class="progress" aria-hidden="true"><i id="progress-bar"></i></div>
 <a class="skip" href="#features">Skip to content</a>
 
 <!-- ─────────────────────────────── nav ─────────────────────────────── -->
 <header class="nav" id="nav">
   <div class="shell nav-inner">
-    <a class="brand" href="#top" aria-label="FreeDrive home">
-      <img src="assets/logo.svg" alt="" width="34" height="34" />
-      <span>Free<em>Drive</em></span>
+    <a class="brand" href="#top" aria-label="FreeDrive by Analoggeek — home">
+      <img class="brand-logo" src="assets/logo.svg" width="36" height="36" alt="FreeDrive logo" />
+      <span class="brand-text">
+        <b>FreeDrive</b>
+        <em>by Analoggeek</em>
+      </span>
     </a>
 
     <nav class="nav-links" aria-label="Main">
       <a href="#features">Features</a>
       <a href="#providers">Providers</a>
-      <a href="#compare">Why FreeDrive</a>
+      <a href="#compare">Compare</a>
       <a href="#how">How it works</a>
       <a href="#faq">FAQ</a>
     </nav>
 
     <div class="nav-cta">
       <a class="btn ghost sm" href="https://github.com/Analoggeek/FreeDrive" target="_blank" rel="noreferrer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7a9.3 9.3 0 0 0-2.94 18.1c.46.09.63-.2.63-.44v-1.7c-2.58.56-3.13-1.1-3.13-1.1-.42-1.07-1.03-1.36-1.03-1.36-.84-.58.06-.56.06-.56.93.06 1.42.95 1.42.95.83 1.42 2.17 1.01 2.7.77.08-.6.32-1.01.58-1.25-2.06-.23-4.22-1.03-4.22-4.58 0-1.01.36-1.84.95-2.49-.1-.23-.41-1.18.09-2.46 0 0 .78-.25 2.55.95a8.8 8.8 0 0 1 4.64 0c1.77-1.2 2.55-.95 2.55-.95.5 1.28.19 2.23.09 2.46.59.65.95 1.48.95 2.49 0 3.56-2.17 4.35-4.24 4.58.33.29.63.86.63 1.74v2.58c0 .25.17.54.64.45A9.3 9.3 0 0 0 12 2.7Z"/></svg>
         GitHub
       </a>
       <a class="btn primary sm" href="#download">Download</a>
     </div>
 
     <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
-      <span></span><span></span><span></span>
+      <span></span><span></span>
     </button>
   </div>
 </header>
@@ -82,379 +184,436 @@
   <nav aria-label="Mobile">
     <a href="#features">Features</a>
     <a href="#providers">Providers</a>
-    <a href="#compare">Why FreeDrive</a>
+    <a href="#compare">Compare</a>
     <a href="#how">How it works</a>
     <a href="#faq">FAQ</a>
-    <a class="btn primary" href="#download">Download for Windows</a>
-    <a class="btn ghost" href="https://github.com/Analoggeek/FreeDrive" target="_blank" rel="noreferrer">View source on GitHub</a>
   </nav>
+  <div class="drawer-actions">
+    <a class="btn primary" href="#download">Download for Windows</a>
+    <a class="btn ghost" href="https://github.com/Analoggeek/FreeDrive" target="_blank" rel="noreferrer">View on GitHub</a>
+  </div>
+  <p class="drawer-by">FreeDrive <span>by Analoggeek</span></p>
 </div>
 
 <main id="top">
 
-<!-- ─────────────────────────────── hero ─────────────────────────────── -->
-<section class="hero">
-  <div class="shell hero-grid">
-    <div class="hero-copy">
-      <span class="badge reveal"><span class="dot"></span>v1.1.5 · Windows 10 &amp; 11 · free &amp; open source</span>
-      <h1 class="reveal">
-        <span class="line">Your cloud,</span>
-        <span class="line grad">as real drives.</span>
-      </h1>
-      <p class="lead reveal">
-        FreeDrive turns every cloud account you own into a proper drive letter in File Explorer —
-        Google Drive, OneDrive, Dropbox, TeraBox, S3, WebDAV, a NAS, all at once.
-        Not one drive. <strong>As many as you want.</strong>
-      </p>
-      <div class="hero-actions reveal">
-        <a class="btn primary lg" href="https://github.com/Analoggeek/FreeDrive/releases/latest" target="_blank" rel="noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 19h14"/></svg>
-          Download for Windows
-        </a>
-        <a class="btn ghost lg" href="https://github.com/Analoggeek/FreeDrive" target="_blank" rel="noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5 6v6c0 4.2 2.9 7.2 7 8.5 4.1-1.3 7-4.3 7-8.5V6z"/><path d="m9.2 12 2 2 3.6-4"/></svg>
-          Read the source
-        </a>
+  <!-- ───────────────────────────── hero ───────────────────────────── -->
+  <section class="hero">
+    <div class="shell hero-grid">
+      <div class="hero-copy">
+        <span class="badge reveal"><span class="dot"></span>v1.2.0 · Windows 10 &amp; 11 · by Analoggeek</span>
+
+        <h1 class="reveal">
+          <span class="line">Your cloud,</span>
+          <span class="line grad">as real drives.</span>
+        </h1>
+
+        <p class="lead reveal">
+          FreeDrive turns every cloud account you own into a proper Windows drive letter —
+          Google Drive, OneDrive, Dropbox, TeraBox, S3, WebDAV, SFTP and 30 more.
+          Mount as many as you like. Everything else behaves exactly like a local disk.
+        </p>
+
+        <div class="hero-actions reveal">
+          <a class="btn primary lg" href="https://github.com/Analoggeek/FreeDrive/releases/latest" target="_blank" rel="noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.4"/><path d="M3 9h18M7 4v5M17 4v5"/></svg>
+            Download for Windows
+          </a>
+          <a class="btn ghost lg" href="https://github.com/Analoggeek/FreeDrive" target="_blank" rel="noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7a9.3 9.3 0 0 0-2.94 18.1c.46.09.63-.2.63-.44v-1.7c-2.58.56-3.13-1.1-3.13-1.1-.42-1.07-1.03-1.36-1.03-1.36-.84-.58.06-.56.06-.56.93.06 1.42.95 1.42.95.83 1.42 2.17 1.01 2.7.77.08-.6.32-1.01.58-1.25-2.06-.23-4.22-1.03-4.22-4.58 0-1.01.36-1.84.95-2.49-.1-.23-.41-1.18.09-2.46 0 0 .78-.25 2.55.95a8.8 8.8 0 0 1 4.64 0c1.77-1.2 2.55-.95 2.55-.95.5 1.28.19 2.23.09 2.46.59.65.95 1.48.95 2.49 0 3.56-2.17 4.35-4.24 4.58.33.29.63.86.63 1.74v2.58c0 .25.17.54.64.45A9.3 9.3 0 0 0 12 2.7Z"/></svg>
+            View the source
+          </a>
+        </div>
+
+        <ul class="hero-facts reveal">
+          <li><b><span data-count="33">33</span></b><span>providers built in</span></li>
+          <li><b>∞</b><span>drives at once</span></li>
+          <li><b><span data-count="74">74</span></b><span>with extra engines</span></li>
+          <li><b>117<i>MB</i></b><span>single installer</span></li>
+        </ul>
       </div>
-      <ul class="hero-facts reveal">
-        <li><strong>33</strong><span>one-click providers</span></li>
-        <li><strong>∞</strong><span>drives at once</span></li>
-        <li><strong>117 MB</strong><span>one setup file</span></li>
-      </ul>
+
+      <div class="scene" id="scene" aria-hidden="true">
+        <div class="scene-glow"></div>
+        <div class="scene-inner" id="scene-inner">
+          <div class="ring ring-a"></div>
+          <div class="ring ring-b"></div>
+
+          <div class="app-window">
+            <div class="win-bar">
+              <span class="win-dots"><i></i><i></i><i></i></span>
+              <span class="win-title">FreeDrive — Drives</span>
+              <span class="win-live"><i></i>live</span>
+            </div>
+
+            <div class="win-body">
+              <article class="panel panel-1">
+                <header class="p-top">
+                  <span class="p-glyph g1">G</span>
+                  <span class="p-name">Work Drive<em>Google Workspace</em></span>
+                  <span class="p-letter">G:</span>
+                </header>
+                <div class="p-status"><i></i>Mounted · 3h ago</div>
+                <div class="p-bar"><span style="--w:66%"></span></div>
+                <div class="p-meta"><span>132 GB of 200 GB</span><span>4.2 MB/s</span></div>
+                <svg class="p-spark" viewBox="0 0 120 24" preserveAspectRatio="none"><path d="M0 20 12 14 24 17 36 8 48 12 60 5 72 9 84 4 96 7 108 3 120 5"/></svg>
+              </article>
+
+              <article class="panel panel-2">
+                <header class="p-top">
+                  <span class="p-glyph g2">H</span>
+                  <span class="p-name">OneDrive Family<em>Microsoft 365</em></span>
+                  <span class="p-letter">H:</span>
+                </header>
+                <div class="p-status"><i></i>Mounted · 44m ago</div>
+                <div class="p-bar"><span style="--w:34%"></span></div>
+                <div class="p-meta"><span>62 GB of 1 TB</span><span>1.8 MB/s</span></div>
+              </article>
+
+              <article class="panel panel-3">
+                <header class="p-top">
+                  <span class="p-glyph g3">T</span>
+                  <span class="p-name">Media Vault<em>TeraBox · S3</em></span>
+                  <span class="p-letter">M:</span>
+                </header>
+                <div class="p-status"><i></i>Mounted · 9h ago</div>
+                <div class="p-bar"><span style="--w:12%"></span></div>
+                <div class="p-meta"><span>480 GB of 5 TB</span><span>6.4 MB/s</span></div>
+              </article>
+            </div>
+
+            <div class="win-foot">
+              <span><i class="fd-dot"></i>6 transfers</span>
+              <span>128 MB/s peak</span>
+              <span>cache 12.4 GB</span>
+            </div>
+          </div>
+
+          <div class="orbit-chip chip-1"><span></span>16 drives</div>
+          <div class="orbit-chip chip-2"><span></span>74 backends</div>
+          <div class="scene-floor"></div>
+        </div>
+      </div>
     </div>
+    <div class="hero-fade" aria-hidden="true"></div>
+  </section>
 
-    <!-- 3D scene -->
-    <div class="scene" id="scene" aria-hidden="true">
-      <div class="scene-glow"></div>
-      <div class="scene-inner" id="scene-inner">
-        <div class="ring ring-a"></div>
-        <div class="ring ring-b"></div>
+  <!-- ──────────────────────────── providers ──────────────────────────── -->
+  <section class="marquee-band" id="providers">
+    <div class="shell">
+      <p class="eyebrow reveal">Works with the services you already pay for</p>
+    </div>
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track" data-dup>
+        <span>Google Drive</span><span>OneDrive</span><span>Dropbox</span><span>Box</span><span>TeraBox</span><span>Amazon S3</span><span>Backblaze B2</span><span>Cloudflare R2</span><span>WebDAV</span><span>SFTP</span><span>FTP</span><span>SMB</span><span>Google Photos</span><span>pCloud</span><span>MEGA</span><span>Yandex Disk</span><span>Mail.ru</span><span>Jottacloud</span><span>Koofr</span><span>Seafile</span><span>Nextcloud</span><span>OwnCloud</span><span>SharePoint</span><span>Azure Blob</span><span>Google Cloud Storage</span><span>Alibaba OSS</span><span>Oracle Object</span><span>MinIO</span><span>Ceph</span><span>OpenDrive</span>
+      </div>
+    </div>
+  </section>
 
-        <article class="panel panel-1">
-          <header class="p-top">
-            <span class="p-glyph g1">G</span>
-            <div><strong>Work Drive</strong><small>Google Drive</small></div>
-            <span class="p-letter">G:</span>
-          </header>
-          <div class="p-status"><i></i>Mounted · 3h ago</div>
-          <div class="p-bar"><span style="--w:66%"></span></div>
-          <div class="p-meta"><span>132 GB of 200 GB</span><span>4.2 MB/s</span></div>
-          <svg class="p-spark" viewBox="0 0 120 24" preserveAspectRatio="none"><path d="M0 20 12 14 24 17 36 8 48 12 60 5 72 9 84 4 96 7 108 3 120 5"/></svg>
+  <!-- ──────────────────────────── features ──────────────────────────── -->
+  <section class="section" id="features">
+    <div class="shell">
+      <header class="section-head reveal">
+        <p class="eyebrow">What you get</p>
+        <h2>Everything a cloud drive should have been</h2>
+        <p class="section-sub">A native Windows experience on top of the engine that powers half the internet's file tools — tuned, supervised and made friendly.</p>
+      </header>
+
+      <div class="cards">
+        <article class="card card-wide reveal" data-tilt>
+          <div class="card-icon i1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h16M4 12h16M4 16.5h10"/></svg></div>
+          <h3>Unlimited drives, one app</h3>
+          <p>Mount five accounts or fifty. Each drive gets its own letter, its own cache folder, its own engine process and its own live stats — one failing drive never touches another.</p>
+          <ul class="card-list">
+            <li>Per-drive engine isolation</li>
+            <li>Separate cache ceiling each</li>
+            <li>Drag to reorder your drives</li>
+          </ul>
         </article>
 
-        <article class="panel panel-2">
-          <header class="p-top">
-            <span class="p-glyph g2">O</span>
-            <div><strong>OneDrive Family</strong><small>Microsoft OneDrive</small></div>
-            <span class="p-letter">H:</span>
-          </header>
-          <div class="p-status"><i></i>Mounted · 44m ago</div>
-          <div class="p-bar"><span style="--w:34%"></span></div>
-          <div class="p-meta"><span>62 GB of 1 TB</span><span>1.8 MB/s</span></div>
+        <article class="card reveal" data-tilt>
+          <div class="card-icon i2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 8-8 8 8 0 0 1 8 8M12 20a8 8 0 0 0 8-8"/><circle cx="12" cy="12" r="2.4"/></svg></div>
+          <h3>33 providers, one click</h3>
+          <p>OAuth in your real browser for Google, Microsoft, Dropbox and Box. Cookie sign-in for TeraBox. Plain forms for S3, B2, WebDAV, SFTP, SMB and more.</p>
         </article>
 
-        <article class="panel panel-3">
-          <header class="p-top">
-            <span class="p-glyph g3">M</span>
-            <div><strong>Media Vault</strong><small>Amazon S3</small></div>
-            <span class="p-letter">M:</span>
-          </header>
-          <div class="p-status"><i></i>Mounted · 9h ago</div>
-          <div class="p-bar"><span style="--w:12%"></span></div>
-          <div class="p-meta"><span>480 GB of 5 TB</span><span>6.4 MB/s</span></div>
+        <article class="card reveal" data-tilt>
+          <div class="card-icon i3"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="6" rx="2"/><rect x="3" y="13" width="18" height="6" rx="2"/><path d="M7 8h.01M7 16h.01"/></svg></div>
+          <h3>Real Explorer drives</h3>
+          <p>WinFsp makes the drive indistinguishable from a local disk: drag &amp; drop, Office autosave, <code>robocopy</code>, Windows search, even running apps from it.</p>
         </article>
 
-        <div class="orbit-chip chip-1"><span></span>16 drives</div>
-        <div class="orbit-chip chip-2"><span></span>74 backends</div>
-        <div class="scene-floor"></div>
+        <article class="card reveal" data-tilt>
+          <div class="card-icon i4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6m0 6v6M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3.2"/></svg></div>
+          <h3>Tuned for speed</h3>
+          <p>Full VFS cache, 32 MB read chunks, 64 MB read-ahead, fast writes and a six-transfer pipeline — configured for Explorer, not for a benchmark script.</p>
+        </article>
+
+        <article class="card reveal" data-tilt>
+          <div class="card-icon i5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h3.5l2.5-6 3.5 12 2.5-7 2 1H21"/></svg></div>
+          <h3>Live truth, not guesswork</h3>
+          <p>Per-drive throughput, quota, cache size and in-flight transfers stream into the dashboard twice a second, straight from the engine's remote-control API.</p>
+        </article>
+
+        <article class="card reveal" data-tilt>
+          <div class="card-icon i6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5 6v6c0 4.2 2.9 7.2 7 8.5 4.1-1.3 7-4.3 7-8.5V6z"/><path d="m9.2 12 2 2 3.6-4"/></svg></div>
+          <h3>Private by default</h3>
+          <p>The dashboard runs on a loopback port with a per-session token, the config file is ACL-locked to your Windows user, and nothing is sent to a FreeDrive server. There isn't one.</p>
+        </article>
+
+        <article class="card reveal" data-tilt>
+          <div class="card-icon i7"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3 2.9-4.6 5.5-4.6S14 16 14.6 19"/><path d="M17 7.5h4M17 11h4M17 14.5h2.5"/></svg></div>
+          <h3>Know whose drive it is</h3>
+          <p>Every card shows the account actually signed in — address, plan, storage region — so two Google accounts or three TeraBox logins never get mixed up.</p>
+        </article>
+
+        <article class="card reveal" data-tilt>
+          <div class="card-icon i8"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.8v2.4M12 18.8v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg></div>
+          <h3>Runs itself after setup</h3>
+          <p>A tray icon mounts or unmounts everything in one click, idle drives unmount themselves to free their letters, and low-bandwidth mode caps mounts at 3&nbsp;MB/s.</p>
+        </article>
+
+        <article class="card reveal" data-tilt>
+          <div class="card-icon i9"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5 8 10l4 3.5L16.5 7 21 10"/><path d="M3 20.5h18"/><circle cx="8" cy="10" r="1.4"/><circle cx="16.5" cy="7" r="1.4"/></svg></div>
+          <h3>Analytics that answer questions</h3>
+          <p>Session totals, average and peak throughput and sparklines per drive tell you what actually moved today — and which mount has been sitting idle for forty minutes.</p>
+        </article>
       </div>
     </div>
-  </div>
-  <div class="hero-fade" aria-hidden="true"></div>
-</section>
+  </section>
 
-<!-- ───────────────────────────── providers ───────────────────────────── -->
-<section class="marquee-band" id="providers">
-  <div class="shell">
-    <p class="eyebrow reveal">Works with the services you already pay for</p>
-  </div>
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>Google Drive</span><span>OneDrive</span><span>Dropbox</span><span>TeraBox</span><span>MEGA</span><span>pCloud</span><span>Box</span><span>Proton Drive</span><span>Amazon S3</span><span>Cloudflare R2</span><span>Backblaze B2</span><span>Azure Blob</span><span>Google Cloud Storage</span><span>Storj</span><span>WebDAV</span><span>Nextcloud</span><span>SFTP</span><span>FTP</span><span>SMB</span><span>Seafile</span><span>PikPak</span><span>iCloud Drive</span><span>Filen</span><span>1fichier</span><span>Internxt</span><span>Ulož.to</span><span>Zoho</span><span>Yandex Disk</span><span>Jottacloud</span><span>Koofr</span>
-      <span>Google Drive</span><span>OneDrive</span><span>Dropbox</span><span>TeraBox</span><span>MEGA</span><span>pCloud</span><span>Box</span><span>Proton Drive</span><span>Amazon S3</span><span>Cloudflare R2</span><span>Backblaze B2</span><span>Azure Blob</span><span>Google Cloud Storage</span><span>Storj</span><span>WebDAV</span><span>Nextcloud</span><span>SFTP</span><span>FTP</span><span>SMB</span><span>Seafile</span><span>PikPak</span><span>iCloud Drive</span><span>Filen</span><span>1fichier</span><span>Internxt</span><span>Ulož.to</span><span>Zoho</span><span>Yandex Disk</span><span>Jottacloud</span><span>Koofr</span>
+  <!-- ───────────────────────────── how it works ───────────────────────── -->
+  <section class="section alt" id="how">
+    <div class="shell">
+      <header class="section-head reveal">
+        <p class="eyebrow">Three steps</p>
+        <h2>From download to drive letter</h2>
+        <p class="section-sub">No scripts, no PATH editing, no admin account. WinFsp is the only driver, and FreeDrive installs it for you once.</p>
+      </header>
+
+      <ol class="steps">
+        <li class="step reveal">
+          <span class="step-num">01</span>
+          <h3>Run the setup file</h3>
+          <p>One 117 MB executable installs into your user profile, adds Start-Menu and desktop shortcuts, and registers an uninstaller.</p>
+        </li>
+        <li class="step reveal">
+          <span class="step-num">02</span>
+          <h3>Connect an account</h3>
+          <p>Pick a provider, sign in where the provider expects it, and choose a free drive letter. Add as many accounts as you like.</p>
+        </li>
+        <li class="step reveal">
+          <span class="step-num">03</span>
+          <h3>Open File Explorer</h3>
+          <p>Your cloud is a drive. Drag files in, save from any app, search it, back it up — Windows treats it like local storage.</p>
+        </li>
+      </ol>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ───────────────────────────── features ───────────────────────────── -->
-<section class="section" id="features">
-  <div class="shell">
-    <header class="section-head reveal">
-      <p class="eyebrow">What you get</p>
-      <h2>Everything a cloud drive should have been</h2>
-      <p class="section-sub">FreeDrive is a native Windows experience on top of the engine that powers half the internet's file tools — tuned, supervised and made friendly.</p>
-    </header>
-
-    <div class="cards">
-      <article class="card reveal" data-tilt>
-        <div class="card-icon i1"><svg viewBox="0 0 24 24"><path d="M4 7.5h16M4 12h16M4 16.5h10"/></svg></div>
-        <h3>Unlimited drives, one app</h3>
-        <p>Mount five accounts or fifty. Each drive gets its own letter, its own cache folder, its own engine process and its own live stats — one failing drive never touches another.</p>
-      </article>
-
-      <article class="card reveal" data-tilt>
-        <div class="card-icon i2"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 8-8 8 8 0 0 1 8 8M12 20a8 8 0 0 0 8-8"/><circle cx="12" cy="12" r="2.4"/></svg></div>
-        <h3>33 providers, one click</h3>
-        <p>OAuth in your real browser for Google, Microsoft, Dropbox and Box. Cookie sign-in for TeraBox. Plain forms for S3, B2, WebDAV, SFTP, SMB and more — no command line, ever.</p>
-      </article>
-
-      <article class="card reveal" data-tilt>
-        <div class="card-icon i3"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="6" rx="2"/><rect x="3" y="13" width="18" height="6" rx="2"/><path d="M7 8h.01M7 16h.01"/></svg></div>
-        <h3>Real Explorer drives</h3>
-        <p>WinFsp makes the drive indistinguishable from a local disk: drag &amp; drop, Office autosave, <code>robocopy</code>, Windows search, even running apps from it.</p>
-      </article>
-
-      <article class="card reveal" data-tilt>
-        <div class="card-icon i4"><svg viewBox="0 0 24 24"><path d="M12 3v6m0 6v6M3 12h6m6 0h6"/><circle cx="12" cy="12" r="3.2"/></svg></div>
-        <h3>Tuned for speed</h3>
-        <p>Full VFS cache, 32 MB read chunks, 64 MB read-ahead, fast writes and a six-transfer pipeline — configured for Explorer, not for a benchmark script.</p>
-      </article>
-
-      <article class="card reveal" data-tilt>
-        <div class="card-icon i5"><svg viewBox="0 0 24 24"><path d="M3 13h3.5l2.5-6 3.5 12 2.5-7 2 1H21"/></svg></div>
-        <h3>Live truth, not guesswork</h3>
-        <p>Per-drive throughput, quota, cache size and in-flight transfers stream into the dashboard twice a second, straight from the engine's remote-control API.</p>
-      </article>
-
-      <article class="card reveal" data-tilt>
-        <div class="card-icon i6"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v6c0 4.2 2.9 7.2 7 8.5 4.1-1.3 7-4.3 7-8.5V6z"/><path d="m9.2 12 2 2 3.6-4"/></svg></div>
-        <h3>Private by default</h3>
-        <p>The dashboard runs on a loopback port with a per-session token, the config file is ACL-locked to your Windows user, and nothing is sent to a FreeDrive server. There isn't one.</p>
-      </article>
-
-      <article class="card reveal" data-tilt>
-        <div class="card-icon i7"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3 2.9-4.6 5.5-4.6S14 16 14.6 19"/><path d="M17 7.5h4M17 11h4M17 14.5h2.5"/></svg></div>
-        <h3>Know whose drive it is</h3>
-        <p>Every card shows the account actually signed in — address, plan, storage region — so two Google accounts or three TeraBox logins never get mixed up. Sign-ins use a throw-away browser profile, so the account picker always appears.</p>
-      </article>
-
-      <article class="card reveal" data-tilt>
-        <div class="card-icon i8"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.8v2.4M12 18.8v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg></div>
-        <h3>Runs itself after setup</h3>
-        <p>A tray icon mounts or unmounts everything in one click, idle drives unmount themselves to free their letters, cached copies expire after the age you choose, and low-bandwidth mode caps mounts at 3&nbsp;MB/s.</p>
-      </article>
-
-      <article class="card reveal" data-tilt>
-        <div class="card-icon i9"><svg viewBox="0 0 24 24"><path d="M3 16.5 8 10l4 3.5L16.5 7 21 10"/><path d="M3 20.5h18"/><circle cx="8" cy="10" r="1.4"/><circle cx="16.5" cy="7" r="1.4"/></svg></div>
-        <h3>Analytics that answer questions</h3>
-        <p>Session totals, average and peak throughput and sparklines per drive tell you what actually moved today — and which mount has been sitting idle for forty minutes. Drag cards to order your drives.</p>
-      </article>
-    </div>
-  </div>
-</section>
-
-<!-- ───────────────────────────── how it works ───────────────────────── -->
-<section class="section alt" id="how">
-  <div class="shell">
-    <header class="section-head reveal">
-      <p class="eyebrow">Three steps</p>
-      <h2>From download to drive letter</h2>
-      <p class="section-sub">No scripts, no PATH editing, no admin account. WinFsp is the only driver, and FreeDrive installs it for you once.</p>
-    </header>
-
-    <ol class="steps">
-      <li class="step reveal">
-        <span class="step-num">01</span>
-        <h3>Run the setup file</h3>
-        <p>One 117 MB executable installs into your user profile, adds Start-Menu and desktop shortcuts, and registers an uninstaller.</p>
-      </li>
-      <li class="step reveal">
-        <span class="step-num">02</span>
-        <h3>Connect an account</h3>
-        <p>Pick a provider, sign in where the provider expects it, and choose a free drive letter. Add as many accounts as you like.</p>
-      </li>
-      <li class="step reveal">
-        <span class="step-num">03</span>
-        <h3>Open File Explorer</h3>
-        <p>Your cloud is a drive. Drag files in, save from any app, search it, back it up — Windows treats it like local storage.</p>
-      </li>
-    </ol>
-  </div>
-</section>
-
-<!-- ────────────────────────────── compare ───────────────────────────── -->
-<section class="section" id="compare">
-  <div class="shell compare-wrap">
-    <div class="compare-copy reveal">
-      <p class="eyebrow">A better mousetrap</p>
-      <h2>If you liked the idea of LocalDrive, you'll like this more</h2>
-      <p class="section-sub">
-        LocalDrive mounts one TeraBox account. FreeDrive keeps the good part — a real drive letter, WinFsp,
-        a proper installer — and removes the ceiling: more providers, more drives, a modern dashboard,
-        visible transfers and a cache you control per drive.
-      </p>
-      <a class="btn ghost" href="https://github.com/RaveroCreates/LocalDrive" target="_blank" rel="noreferrer">See the original project</a>
-    </div>
-
-    <div class="compare-table reveal" role="table" aria-label="FreeDrive compared with LocalDrive">
-      <div class="ct-row ct-head" role="row">
-        <span role="columnheader"></span>
-        <span role="columnheader">LocalDrive</span>
-        <span class="us" role="columnheader">FreeDrive</span>
+  <!-- ────────────────────────────── compare ───────────────────────────── -->
+  <section class="section" id="compare">
+    <div class="shell compare-wrap">
+      <div class="compare-copy reveal">
+        <p class="eyebrow">A better mousetrap</p>
+        <h2>If you liked the idea of LocalDrive, you'll like this more</h2>
+        <p class="section-sub">
+          LocalDrive mounts one TeraBox account. FreeDrive keeps the good part — a real drive letter, WinFsp,
+          a proper installer — and removes the ceiling: more providers, more drives, a modern dashboard,
+          visible transfers and a cache you control per drive.
+        </p>
+        <a class="btn ghost" href="https://github.com/RaveroCreates/LocalDrive" target="_blank" rel="noreferrer">See the original project</a>
       </div>
-      <div class="ct-row" role="row"><span role="cell">Providers</span><span role="cell" data-label="LocalDrive">1 (TeraBox)</span><span class="us" role="cell" data-label="FreeDrive">33 built-in · 74 with extra pack</span></div>
-      <div class="ct-row" role="row"><span role="cell">Drives at once</span><span role="cell" data-label="LocalDrive">One</span><span class="us" role="cell" data-label="FreeDrive">Unlimited</span></div>
-      <div class="ct-row" role="row"><span role="cell">Sign-in</span><span role="cell" data-label="LocalDrive">Embedded browser</span><span class="us" role="cell" data-label="FreeDrive">OAuth in your browser · cookie capture · forms</span></div>
-      <div class="ct-row" role="row"><span role="cell">Live transfers</span><span role="cell" data-label="LocalDrive">—</span><span class="us" role="cell" data-label="FreeDrive">Per drive, 2×/second</span></div>
-      <div class="ct-row" role="row"><span role="cell">Account identity</span><span role="cell" data-label="LocalDrive">—</span><span class="us" role="cell" data-label="FreeDrive">Shown per drive, refreshed on demand</span></div>
-      <div class="ct-row" role="row"><span role="cell">Multi-account sign-in</span><span role="cell" data-label="LocalDrive">Embedded browser session</span><span class="us" role="cell" data-label="FreeDrive">Fresh profile each time — pick any account</span></div>
-      <div class="ct-row" role="row"><span role="cell">Analytics</span><span role="cell" data-label="LocalDrive">—</span><span class="us" role="cell" data-label="FreeDrive">Session totals, sparklines, idle time</span></div>
-      <div class="ct-row" role="row"><span role="cell">Tray, idle unmount, bandwidth rules</span><span role="cell" data-label="LocalDrive">Partial</span><span class="us" role="cell" data-label="FreeDrive">All three, configurable</span></div>
-      <div class="ct-row" role="row"><span role="cell">Engine</span><span role="cell" data-label="LocalDrive">Fixed build</span><span class="us" role="cell" data-label="FreeDrive">Bundled + optional extra engines</span></div>
-      <div class="ct-row" role="row"><span role="cell">Autostart &amp; auto-mount</span><span role="cell" data-label="LocalDrive">Manual</span><span class="us" role="cell" data-label="FreeDrive">Per drive</span></div>
-      <div class="ct-row" role="row"><span role="cell">Source</span><span role="cell" data-label="LocalDrive">Closed</span><span class="us" role="cell" data-label="FreeDrive">MIT</span></div>
-    </div>
-  </div>
-</section>
 
-<!-- ───────────────────────────── performance ────────────────────────── -->
-<section class="section alt">
-  <div class="shell perf">
-    <div class="perf-copy reveal">
-      <p class="eyebrow">Engine room</p>
-      <h2>Flags that make cloud feel local</h2>
-      <p class="section-sub">Every mount is launched with a profile built for Windows file dialogs, not for sequential copy benchmarks. You can still add your own flags per drive.</p>
-      <ul class="ticks">
-        <li>Full VFS cache with a per-drive size ceiling</li>
-        <li>32 MB read chunks, up to 2 GB, with 64 MB read-ahead</li>
-        <li>Five-second write-back, six parallel transfers</li>
-        <li>Readiness needs the engine <em>and</em> the mount point</li>
-        <li>Graceful unmount flushes pending uploads</li>
-      </ul>
-    </div>
-
-    <div class="code-card reveal" data-tilt>
-      <div class="code-top">
-        <span class="traffic"><i></i><i></i><i></i></span>
-        <span>rclone mount · generated per drive</span>
+      <div class="compare-table reveal" role="table" aria-label="FreeDrive compared with LocalDrive">
+        <div class="ct-row ct-head" role="row">
+          <span role="columnheader"></span>
+          <span role="columnheader">LocalDrive</span>
+          <span class="us" role="columnheader">FreeDrive</span>
+        </div>
+        <div class="ct-row" role="row"><span role="cell">Providers</span><span role="cell" data-label="LocalDrive">1 (TeraBox)</span><span class="us" role="cell" data-label="FreeDrive">33 built-in · 74 with extra pack</span></div>
+        <div class="ct-row" role="row"><span role="cell">Drives at once</span><span role="cell" data-label="LocalDrive">One</span><span class="us" role="cell" data-label="FreeDrive">Unlimited</span></div>
+        <div class="ct-row" role="row"><span role="cell">Sign-in</span><span role="cell" data-label="LocalDrive">Embedded browser</span><span class="us" role="cell" data-label="FreeDrive">OAuth in your browser · cookie capture · forms</span></div>
+        <div class="ct-row" role="row"><span role="cell">Live transfers</span><span role="cell" data-label="LocalDrive">—</span><span class="us" role="cell" data-label="FreeDrive">Per drive, 2×/second</span></div>
+        <div class="ct-row" role="row"><span role="cell">Account identity</span><span role="cell" data-label="LocalDrive">—</span><span class="us" role="cell" data-label="FreeDrive">Shown per drive, refreshed on demand</span></div>
+        <div class="ct-row" role="row"><span role="cell">Multi-account sign-in</span><span role="cell" data-label="LocalDrive">Embedded browser session</span><span class="us" role="cell" data-label="FreeDrive">Fresh profile each time — pick any account</span></div>
+        <div class="ct-row" role="row"><span role="cell">Analytics</span><span role="cell" data-label="LocalDrive">—</span><span class="us" role="cell" data-label="FreeDrive">Session totals, sparklines, idle time</span></div>
+        <div class="ct-row" role="row"><span role="cell">Tray, idle unmount, bandwidth rules</span><span role="cell" data-label="LocalDrive">Partial</span><span class="us" role="cell" data-label="FreeDrive">All three, configurable</span></div>
+        <div class="ct-row" role="row"><span role="cell">Engine</span><span role="cell" data-label="LocalDrive">Fixed build</span><span class="us" role="cell" data-label="FreeDrive">Bundled + optional extra engines</span></div>
+        <div class="ct-row" role="row"><span role="cell">Autostart &amp; auto-mount</span><span role="cell" data-label="LocalDrive">Manual</span><span class="us" role="cell" data-label="FreeDrive">Per drive</span></div>
+        <div class="ct-row" role="row"><span role="cell">License</span><span role="cell" data-label="LocalDrive">Closed source</span><span class="us" role="cell" data-label="FreeDrive">Proprietary · free to run, no forks</span></div>
       </div>
-      <pre><code><span class="c"># one supervised engine process per drive</span>
-rclone mount <span class="k">fd_a1:</span> <span class="v">G:</span> \
-  <span class="f">--vfs-cache-mode</span> full \
-  <span class="f">--vfs-cache-max-size</span> 20G \
-  <span class="f">--vfs-cache-max-age</span> 72h \
-  <span class="f">--vfs-read-chunk-size</span> 32M \
-  <span class="f">--vfs-read-ahead</span> 64M \
-  <span class="f">--vfs-write-back</span> 5s \
-  <span class="f">--transfers</span> 6 <span class="f">--checkers</span> 12 \
-  <span class="f">--dir-cache-time</span> 20s \
-  <span class="f">--volname</span> <span class="s">"FreeDrive · Work Drive"</span> \
-  <span class="f">--rc</span> <span class="f">--rc-addr</span> 127.0.0.1:47901</code></pre>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ───────────────────────────── stat band ──────────────────────────── -->
-<section class="statband">
-  <div class="shell statband-inner">
-    <div class="stat"><strong data-count="33">33</strong><span>one-click providers</span></div>
-    <div class="stat"><strong>∞</strong><span>drives at once</span></div>
-    <div class="stat"><strong data-count="74">74</strong><span>backends with extras</span></div>
-    <div class="stat"><strong data-count="0">0</strong><span>accounts to create</span></div>
-  </div>
-</section>
+  <!-- ───────────────────────────── performance ────────────────────────── -->
+  <section class="section alt" id="engine">
+    <div class="shell perf">
+      <div class="perf-copy reveal">
+        <p class="eyebrow">Engine room</p>
+        <h2>Flags that make cloud feel local</h2>
+        <p class="section-sub">Every mount is launched with a profile built for Windows file dialogs, not for sequential copy benchmarks. You can still add your own flags per drive.</p>
+        <ul class="ticks">
+          <li>Full VFS cache with a per-drive size ceiling</li>
+          <li>32 MB read chunks, up to 2 GB, with 64 MB read-ahead</li>
+          <li>Five-second write-back, six parallel transfers</li>
+          <li>Two-second attribute timeout for instant folder listings</li>
+          <li>Cache expiry and idle unmount you actually control</li>
+        </ul>
+      </div>
 
-<!-- ──────────────────────────────── faq ─────────────────────────────── -->
-<section class="section" id="faq">
-  <div class="shell faq-shell">
-    <header class="section-head left reveal">
-      <p class="eyebrow">Before you download</p>
-      <h2>Frequently asked questions</h2>
-    </header>
-
-    <div class="faq reveal">
-      <details>
-        <summary>Is it really free and unlimited?<span class="chev" aria-hidden="true"></span></summary>
-        <p>Yes. FreeDrive is MIT licensed, asks for no account and imposes no drive limit. Each mount is an independent process, so the practical limits are free drive letters and memory.</p>
-      </details>
-      <details>
-        <summary>Does it need WinFsp?<span class="chev" aria-hidden="true"></span></summary>
-        <p>On Windows, yes — it is the driver that makes a user-mode process look like a real drive. FreeDrive detects it, offers the official signed installer, verifies its signature and only then asks for elevation. One approval, once.</p>
-      </details>
-      <details>
-        <summary>Where do my credentials go?<span class="chev" aria-hidden="true"></span></summary>
-        <p>Into <code>%LOCALAPPDATA%\FreeDrive\rclone.conf</code>, locked to your Windows user with ACLs. Tokens and cookies never enter the settings file, never reach the dashboard, and are redacted from logs. There is no FreeDrive server.</p>
-      </details>
-      <details>
-        <summary>How does the TeraBox sign-in work?<span class="chev" aria-hidden="true"></span></summary>
-        <p>FreeDrive opens a throw-away Edge window, you log in to TeraBox yourself, and the app reads the session cookie over the DevTools protocol. Your password is never typed into FreeDrive. TeraBox support is community-maintained and can break if the service changes.</p>
-      </details>
-      <details>
-        <summary>What happens when I copy a big file?<span class="chev" aria-hidden="true"></span></summary>
-        <p>Writes are staged in the per-drive VFS cache and uploaded when the file handle closes. You can watch the transfer, the speed and the cache size climb in the Activity view; unmounting waits for pending uploads before disconnecting.</p>
-      </details>
-      <details>
-        <summary>Why does SmartScreen warn me?<span class="chev" aria-hidden="true"></span></summary>
-        <p>The binary isn't code-signed with a paid certificate, so Windows says "unknown publisher". The SHA-256 of every release is published next to the download, and the entire source — including the build script — is in the repository.</p>
-      </details>
+      <div class="perf-panel reveal">
+        <div class="statband">
+          <div class="stat"><b><span data-count="6">6</span>×</b><span>parallel transfers</span></div>
+          <div class="stat"><b><span data-count="32">32</span><i>MB</i></b><span>read chunks</span></div>
+          <div class="stat"><b><span data-count="64">64</span><i>MB</i></b><span>read-ahead</span></div>
+          <div class="stat"><b><span data-count="2">2</span>×<i>/s</i></b><span>stats refresh</span></div>
+        </div>
+        <pre class="codeblock"><code>rclone mount gdrive: G: \
+  --vfs-cache-mode full \
+  --vfs-cache-max-size 20G \
+  --vfs-write-back 5s \
+  --buffer-size 32M \
+  --read-ahead 64M \
+  --transfers 6 --checkers 12 \
+  --attr-timeout 2s</code></pre>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ────────────────────────────── download ──────────────────────────── -->
-<section class="download" id="download">
-  <div class="shell download-card reveal">
-    <img src="assets/logo.svg" alt="" width="72" height="72" class="dl-logo" />
-    <h2>FreeDrive for Windows</h2>
-    <p>Windows 10 / 11 · x64 · one file · no account, no subscription, MIT licensed.</p>
+  <!-- ─────────────────────────────── faq ──────────────────────────────── -->
+  <section class="section" id="faq">
+    <div class="shell faq-shell">
+      <div class="faq-copy reveal">
+        <p class="eyebrow">Straight answers</p>
+        <h2>Questions people actually ask</h2>
+        <p class="section-sub">Everything else lives in the README and the Hinglish quickstart.</p>
+        <a class="btn ghost" href="https://github.com/Analoggeek/FreeDrive/blob/main/docs/quickstart-hinglish.md" target="_blank" rel="noreferrer">Read the quickstart</a>
+      </div>
 
-    <div class="dl-actions">
-      <a class="btn primary lg" href="https://github.com/Analoggeek/FreeDrive/releases/latest" target="_blank" rel="noreferrer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 19h14"/></svg>
-        FreeDrive-1.1.5-Setup-win-x64.exe
-      </a>
-      <button class="btn ghost lg" id="copy-sha" type="button" data-sha="a87c7844798cba2cf7432091e98830b27d26ecd8234e8a4ecee1b6b7b9e34ff9">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6.5A2.5 2.5 0 0 0 4 5.5v6A2.5 2.5 0 0 0 6.5 14"/></svg>
-        Copy SHA-256
-      </button>
+      <div class="faq reveal">
+        <details open>
+          <summary>Is FreeDrive really free?</summary>
+          <p>Yes — free to download and run for personal use. It is proprietary software by Analoggeek: you can use the official installer, but you may not copy, fork, rebrand or build a replica of it.</p>
+        </details>
+        <details>
+          <summary>Do I need rclone or WinFsp installed already?</summary>
+          <p>No. The engine ships inside the app and the first mount installs the WinFsp driver for you. Nothing else is required.</p>
+        </details>
+        <details>
+          <summary>How many drives can I mount?</summary>
+          <p>As many as you have free letters for. Each drive runs its own engine process with its own cache, stats and settings, so one slow provider cannot stall another.</p>
+        </details>
+        <details>
+          <summary>Where are my credentials stored?</summary>
+          <p>Locally, in a config file ACL-locked to your Windows user, plus the provider tokens the engine needs for each mount. There is no FreeDrive server and nothing is uploaded anywhere.</p>
+        </details>
+        <details>
+          <summary>Does it work without an internet connection?</summary>
+          <p>Mounted drives need a connection for uncached files, but the VFS cache keeps recently opened files available offline for the age you configure.</p>
+        </details>
+        <details>
+          <summary>Can I use it at work or in a company?</summary>
+          <p>Ask first. The license permits personal, non-commercial use of the official installer only. Commercial or internal company deployment needs written permission from Analoggeek.</p>
+        </details>
+      </div>
     </div>
+  </section>
 
-    <div class="dl-meta">
-      <div><dt>Version</dt><dd>1.1.5</dd></div>
-      <div><dt>Size</dt><dd>117 MB</dd></div>
-      <div><dt>Runtime</dt><dd>Node 22 SEA</dd></div>
-      <div><dt>Engine</dt><dd>rclone 1.76</dd></div>
-      <div><dt>Licence</dt><dd>MIT</dd></div>
+  <!-- ───────────────────────────── download ───────────────────────────── -->
+  <section class="section alt" id="download">
+    <div class="shell">
+      <div class="download-card reveal" data-tilt>
+        <div class="download-glow" aria-hidden="true"></div>
+
+        <div class="download-copy">
+          <span class="badge"><span class="dot"></span>Version 1.2.0 · signed? no — verify the hash below</span>
+          <h2>Put your cloud on a drive letter<br /><span class="grad">in about two minutes.</span></h2>
+          <p>Windows 10 &amp; 11, 64-bit. Installs per-user, no admin prompt, uninstalls cleanly. WinFsp is fetched on the first mount.</p>
+
+          <div class="dl-actions">
+            <a class="btn primary lg" href="https://github.com/Analoggeek/FreeDrive/releases/latest" target="_blank" rel="noreferrer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11m0 0 4.2-4.2M12 14.5 7.8 10.3"/><path d="M4.5 16.5v2.2a1.8 1.8 0 0 0 1.8 1.8h11.4a1.8 1.8 0 0 0 1.8-1.8v-2.2"/></svg>
+              FreeDrive-1.2.0-Setup-win-x64.exe
+            </a>
+            <button class="btn ghost lg" id="copy-sha" type="button" data-sha="f859a07bcfbba9232cbc5e58fd7a0d738733102675ef6ba4d65ffef316e2217c">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4H5.5A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15"/></svg>
+              Copy SHA-256
+            </button>
+          </div>
+
+          <dl class="dl-meta">
+            <div><dt>Size</dt><dd>117 MB</dd></div>
+            <div><dt>Version</dt><dd>1.2.0</dd></div>
+            <div><dt>Platform</dt><dd>Windows x64</dd></div>
+            <div><dt>License</dt><dd>Proprietary</dd></div>
+            <div><dt>Author</dt><dd>Analoggeek</dd></div>
+          </dl>
+        </div>
+
+        <aside class="download-aside">
+          <div class="sha-card">
+            <span class="sha-label">SHA-256</span>
+            <code class="sha-value" id="sha-value">f859a07bcfbba9232cbc5e58fd7a0d738733102675ef6ba4d65ffef316e2217c</code>
+            <p class="sha-hint">Compare it with the hash published on the release page before you run anything.</p>
+          </div>
+          <div class="licence-card">
+            <span class="licence-tag">Proprietary license</span>
+            <p>FreeDrive is © 2026 Analoggeek. Running the official installer is permitted for personal use. Copying, forking, rebranding or publishing a replica is not.</p>
+            <a class="licence-link" href="https://github.com/Analoggeek/FreeDrive/blob/main/LICENSE" target="_blank" rel="noreferrer">Read the license</a>
+          </div>
+        </aside>
+      </div>
     </div>
-
-    <p class="dl-note">
-      Not code-signed — compare the SHA-256 above with your download, or
-      <a href="https://github.com/Analoggeek/FreeDrive#build-from-source" target="_blank" rel="noreferrer">build it yourself</a>.
-    </p>
-  </div>
-</section>
+  </section>
 
 </main>
 
-<!-- ─────────────────────────────── footer ───────────────────────────── -->
+<!-- ─────────────────────────────── footer ─────────────────────────────── -->
 <footer class="foot">
   <div class="shell foot-inner">
     <div class="foot-brand">
-      <img src="assets/logo.svg" alt="" width="28" height="28" />
-      <span>Free<em>Drive</em></span>
-      <small>Unlimited cloud drives on Windows.</small>
+      <a class="brand" href="#top" aria-label="FreeDrive by Analoggeek — back to top">
+        <img class="brand-logo" src="assets/logo.svg" width="40" height="40" alt="FreeDrive logo" />
+        <span class="brand-text">
+          <b>FreeDrive</b>
+          <em>by Analoggeek</em>
+        </span>
+      </a>
+      <p>Unlimited cloud drives on Windows. Built and maintained by <a href="https://github.com/Analoggeek" target="_blank" rel="noreferrer">Analoggeek</a>.</p>
     </div>
+
     <nav class="foot-links" aria-label="Footer">
-      <a href="https://github.com/Analoggeek/FreeDrive" target="_blank" rel="noreferrer">GitHub</a>
-      <a href="https://github.com/Analoggeek/FreeDrive/releases" target="_blank" rel="noreferrer">Releases</a>
-      <a href="https://github.com/Analoggeek/FreeDrive/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog</a>
-      <a href="https://github.com/Analoggeek/FreeDrive/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT licence</a>
+      <div>
+        <h4>Product</h4>
+        <a href="#features">Features</a>
+        <a href="#providers">Providers</a>
+        <a href="#compare">Compare</a>
+        <a href="#download">Download</a>
+      </div>
+      <div>
+        <h4>Project</h4>
+        <a href="https://github.com/Analoggeek/FreeDrive" target="_blank" rel="noreferrer">Repository</a>
+        <a href="https://github.com/Analoggeek/FreeDrive/releases" target="_blank" rel="noreferrer">Releases</a>
+        <a href="https://github.com/Analoggeek/FreeDrive/blob/main/docs/quickstart-hinglish.md" target="_blank" rel="noreferrer">Quickstart</a>
+        <a href="https://github.com/Analoggeek/FreeDrive/blob/main/LICENSE" target="_blank" rel="noreferrer">License</a>
+      </div>
+      <div>
+        <h4>Credits</h4>
+        <a href="https://rclone.org" target="_blank" rel="noreferrer">rclone</a>
+        <a href="https://winfsp.dev" target="_blank" rel="noreferrer">WinFsp</a>
+        <a href="https://nodejs.org" target="_blank" rel="noreferrer">Node.js</a>
+        <a href="https://github.com/RaveroCreates/LocalDrive" target="_blank" rel="noreferrer">LocalDrive (inspiration)</a>
+      </div>
     </nav>
-    <p class="foot-legal">Independent project. Not affiliated with Google, Microsoft, Dropbox, TeraBox or any other provider. Provider names are trademarks of their respective owners.</p>
+  </div>
+
+  <div class="shell foot-bottom">
+    <p>© 2026 <b>Analoggeek</b>. FreeDrive is proprietary software — all rights reserved. Third-party components keep their own licenses.</p>
+    <p class="foot-by">FreeDrive <span>by Analoggeek</span></p>
   </div>
 </footer>
 
-<noscript><style>.reveal { opacity: 1; transform: none; }</style></noscript>
 <script src="site.js"></script>
 </body>
 </html>

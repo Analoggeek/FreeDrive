@@ -1,56 +1,59 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="FreeDrive">
   <title>FreeDrive</title>
   <defs>
-    <linearGradient id="fd-tile" x1="0.05" y1="0" x2="0.95" y2="1">
-      <stop offset="0" stop-color="#2A1358"/>
-      <stop offset="0.5" stop-color="#150C33"/>
-      <stop offset="1" stop-color="#07101F"/>
+    <linearGradient id="tile" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#3A1C8C"/>
+      <stop offset="0.45" stop-color="#1B0F49"/>
+      <stop offset="1" stop-color="#070B1B"/>
     </linearGradient>
-    <linearGradient id="fd-ink" x1="0.1" y1="0" x2="0.9" y2="1">
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="0.55" stop-color="#E4EDFF"/>
-      <stop offset="1" stop-color="#9BE8FF"/>
+      <stop offset="0.62" stop-color="#DDE8FF"/>
+      <stop offset="1" stop-color="#96E9FF"/>
     </linearGradient>
-    <linearGradient id="fd-edge" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>
-      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.06"/>
-      <stop offset="1" stop-color="#22D3EE" stop-opacity="0.4"/>
+    <linearGradient id="flow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7C5CFF"/>
+      <stop offset="1" stop-color="#22D3EE"/>
     </linearGradient>
-    <linearGradient id="fd-sheen" x1="0" y1="0" x2="0.6" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.1"/>
-      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
-    <radialGradient id="fd-aura" cx="0.28" cy="0.16" r="0.85">
-      <stop offset="0" stop-color="#7C5CFF" stop-opacity="0.55"/>
-      <stop offset="0.55" stop-color="#7C5CFF" stop-opacity="0.1"/>
-      <stop offset="1" stop-color="#7C5CFF" stop-opacity="0"/>
+    <radialGradient id="aura" cx="0.22" cy="0.1" r="0.82">
+      <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.62"/>
+      <stop offset="0.6" stop-color="#8B5CF6" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="fd-aura-cyan" cx="0.86" cy="0.9" r="0.6">
-      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.34"/>
+    <radialGradient id="aura2" cx="0.88" cy="0.94" r="0.62">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.36"/>
       <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
     </radialGradient>
-    <filter id="fd-drop" x="-30%" y="-30%" width="170%" height="170%">
-      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#04060F" flood-opacity="0.55"/>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="0.42" stop-color="#FFFFFF" stop-opacity="0.02"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.5"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0.34"/>
+    </linearGradient>
+    <filter id="soft" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#03050D" flood-opacity="0.6"/>
     </filter>
   </defs>
 
-  <!-- app tile -->
-  <rect x="8" y="8" width="496" height="496" rx="124" fill="url(#fd-tile)"/>
-  <rect x="8" y="8" width="496" height="496" rx="124" fill="url(#fd-aura)"/>
-  <rect x="8" y="8" width="496" height="496" rx="124" fill="url(#fd-aura-cyan)"/>
-  <rect x="8" y="8" width="496" height="496" rx="124" fill="url(#fd-sheen)"/>
-  <rect x="9.5" y="9.5" width="493" height="493" rx="122.5" fill="none" stroke="url(#fd-edge)" stroke-width="3"/>
+  <!-- squircle tile -->
+  <rect x="10" y="10" width="492" height="492" rx="122" fill="url(#tile)"/>
+  <rect x="10" y="10" width="492" height="492" rx="122" fill="url(#aura)"/>
+  <rect x="10" y="10" width="492" height="492" rx="122" fill="url(#aura2)"/>
+  <rect x="10" y="10" width="492" height="492" rx="122" fill="url(#gloss)"/>
+  <rect x="11.5" y="11.5" width="489" height="489" rx="120.5" fill="none" stroke="url(#edge)" stroke-width="3"/>
 
-  <!-- F: — the drive letter FreeDrive gives you -->
-  <g filter="url(#fd-drop)">
-    <g fill="url(#fd-ink)">
-      <rect x="134" y="126" width="68" height="260" rx="24"/>
-      <rect x="134" y="126" width="186" height="66" rx="24"/>
-      <rect x="134" y="228" width="152" height="66" rx="24"/>
-    </g>
-    <g fill="#22D3EE">
-      <circle cx="360" cy="159" r="25"/>
-      <circle cx="360" cy="261" r="25"/>
-    </g>
+  <!-- F: two forward-pointing plates + stem -->
+  <g filter="url(#soft)">
+    <path fill="url(#ink)" d="M171 132h129l40 31-40 31H171a31 31 0 0 1 0-62Z"/>
+    <path fill="url(#ink)" d="M171 232h92l40 31-40 31h-92a31 31 0 0 1 0-62Z"/>
+    <rect x="140" y="132" width="62" height="278" rx="31" fill="url(#ink)"/>
   </g>
+
+  <!-- flow rail -->
+  <rect x="140" y="428" width="196" height="18" rx="9" fill="url(#flow)" opacity="0.9"/>
+  <circle cx="356" cy="437" r="20" fill="#22D3EE"/>
 </svg>

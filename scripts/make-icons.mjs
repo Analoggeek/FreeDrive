@@ -84,8 +84,9 @@ const social = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.
     <tspan fill="#F4F6FF">Free</tspan><tspan fill="url(#word)">Drive</tspan>
   </text>
   <text x="86" y="446" font-family="DejaVu Sans, sans-serif" font-size="30" fill="#9AA3BA">Unlimited cloud drives on Windows.</text>
-  <rect x="86" y="478" width="380" height="2" fill="url(#line)"/>
-  <text x="86" y="532" font-family="DejaVu Sans, sans-serif" font-size="23" fill="#6F7893">33 providers · real drive letters · MIT licensed</text>
+  <text x="86" y="474" font-family="DejaVu Sans, sans-serif" font-size="21" fill="#7C5CFF" letter-spacing="1">BY ANALOGGEEK</text>
+  <rect x="86" y="494" width="380" height="2" fill="url(#line)"/>
+  <text x="86" y="540" font-family="DejaVu Sans, sans-serif" font-size="23" fill="#6F7893">33 providers · real drive letters · proprietary</text>
 
   ${driveRows
     .map(

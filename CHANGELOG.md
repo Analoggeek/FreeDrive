@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.2.0 — FreeDrive by Analoggeek
+
+### Logo
+- New mark drawn from scratch: glass tile, forward-leaning **F** with drive-plate points, violet→cyan
+  flow rail into a cyan node. Regenerated every icon size, the `.ico`, the dashboard favicon and the
+  social card.
+
+### Website
+- Full redesign: glass nav with the *FreeDrive · by Analoggeek* lockup, oversized gradient hero with an
+  app-window mock, bento feature grid, container-query comparison table, engine-room section, FAQ
+  accordion, download block with licence card, and a branded footer.
+- New design system (aurora meshes, grid, grain, vignette; 31 clamps; intrinsic `auto-fit` layout).
+
+### SEO
+- Title, description, keywords, author/publisher, robots, canonical, Open Graph, Twitter cards,
+  `manifest.webmanifest`, sitemap image entry.
+- JSON-LD `@graph`: Organization, WebSite, SoftwareApplication and **FAQPage**.
+- README: `by Analoggeek` lockup, keyword paragraph, alt-texted shields.
+
+### Licence — breaking change
+- **MIT is withdrawn.** `LICENSE` is now proprietary © 2026 Analoggeek: personal non-commercial running
+  of the official installer is allowed; copying, forking, rebranding, redistributing, reverse
+  engineering or publishing a replica is not. Name and logo are reserved.
+- `package.json` → `"license": "SEE LICENSE IN LICENSE"`, `"private": true`; app manifest `UNLICENSED`;
+  `THIRD_PARTY_NOTICES.md` and the dashboard About line updated.
+
 ## 1.1.5 — layouts that stack no matter what wraps them
 
 Report: *the layout never stacks*. Root cause: the stacking rules relied on viewport media queries,

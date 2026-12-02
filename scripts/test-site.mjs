@@ -25,10 +25,32 @@ const check = (name, condition, extra = '') => {
 };
 
 /* ------------------------------------------------------------------ static */
-check('title present', /<title>FreeDrive — unlimited cloud drives for Windows<\/title>/.test(html));
+check('title present', /<title>FreeDrive by Analoggeek — unlimited cloud drives on Windows<\/title>/.test(html));
 check('viewport meta is device-safe', /name="viewport"[^>]*width=device-width[^>]*viewport-fit=cover/.test(html));
 check('open graph image', /property="og:image" content="assets\/social\.png"/.test(html));
 check('structured data', /"@type": "SoftwareApplication"/.test(html));
+
+/* SEO surface */
+check('meta description', /name="description" content="[^"]{80,300}"/.test(html));
+check('meta keywords', /name="keywords" content="[^"]*FreeDrive[^"]*Analoggeek[^"]*"/.test(html));
+check('canonical url', /<link rel="canonical" href="https:\/\/github\.com\/Analoggeek\/FreeDrive"/.test(html));
+check('robots directive', /name="robots" content="index, follow/.test(html));
+check('open graph site name', /property="og:site_name" content="FreeDrive by Analoggeek"/.test(html));
+check('open graph url + type', /property="og:url"/.test(html) && /property="og:type" content="website"/.test(html));
+check('twitter card metadata', /name="twitter:card" content="summary_large_image"/.test(html) && /name="twitter:title"/.test(html));
+check('faq schema for rich results', /"@type": "FAQPage"/.test(html) && /"@type": "Question"/.test(html));
+check('organization schema', /"@type": "Organization"/.test(html) && /"name": "Analoggeek"/.test(html));
+check('brand byline on page', (html.match(/by Analoggeek/g) || []).length >= 4, `${(html.match(/by Analoggeek/g) || []).length} mentions`);
+check('SEO block in README', /## Documentation|seo/i.test(fs.readFileSync(path.join(root, 'README.md'), 'utf8')));
+
+/* licensing: proprietary, not MIT */
+const license = fs.readFileSync(path.join(root, 'LICENSE'), 'utf8');
+check('license is proprietary', /All rights reserved/.test(license) && /NO LICENSE GRANTED/.test(license));
+check('no MIT grant left on the site', !/MIT/.test(html));
+{
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  check('README declares proprietary licensing', /proprietary/i.test(readme) && !/MIT licensed/i.test(readme));
+}
 check('skip link for keyboard users', /class="skip" href="#features"/.test(html));
 
 /* CSS: breakpoints, 3D, accessibility switches */
