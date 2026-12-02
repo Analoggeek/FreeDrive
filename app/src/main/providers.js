@@ -543,7 +543,7 @@ const providers = [
     auth: 'form',
     engine: 'extra',
     color: '#F5A623',
-    glyph: 'f ichier',
+    glyph: 'fichier',
     fields: [{ key: 'api_key', label: 'API key', type: 'password', required: true }],
   },
   {
