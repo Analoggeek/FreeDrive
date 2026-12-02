@@ -43,7 +43,11 @@ It is a from-scratch rebuild of the idea behind
 | Drives at once | 1 | **unlimited** |
 | Sign-in | embedded browser | **OAuth in your real browser · cookie capture · credential forms** |
 | Live transfers | — | **per drive, twice per second** |
+| Transfer analytics | — | **session totals, sparklines, idle time** |
+| Account identity | — | **who is signed in, per drive** |
+| Multi-account sign-in | embedded session | **fresh browser profile per sign-in** |
 | Quota & cache | — | **both, with per-drive limits** |
+| Tray · idle unmount · bandwidth caps | partial | **all three, configurable** |
 | Engine | fixed build | **bundled rclone + optional extra engines** |
 | Auto-mount at login | — | **per drive** |
 | Source | closed | **MIT** |
@@ -56,14 +60,26 @@ It is a from-scratch rebuild of the idea behind
 - **No console windows, no scripts to run, no PATH editing.**
 - **Speed-first mount profile.** Full VFS cache, 32 MB read chunks, 2 GB chunk ceiling, 64 MB
   read-ahead, `--fast-list`, a 6-transfer write pipeline — tuned for Explorer, not for benchmarks.
+- **Tidy by default.** Clear a drive's stuffed cache folder from its settings, or restart every mount
+  after changing flags — no stale 20 GB cache folder hiding in AppData.
 - **Honest telemetry.** Throughput, in-flight transfers, cache bytes and provider quota come from the
   engine's own remote-control API over loopback.
+- **Knows whose drive it is.** Every card shows the account that is actually signed in (address, plan
+  where the provider exposes it). Sign-ins run in a throw-away browser profile so the provider always
+  offers its account picker — add a second Google or Microsoft account without signing the first one
+  out — and the profile is wiped as soon as the token is captured.
+- **Runs itself.** A tray icon mounts everything, unmounts everything, opens the dashboard or quits;
+  a watchdog restarts the icon if it dies. Idle drives unmount themselves after a window you choose,
+  cached copies expire on a schedule, and low-bandwidth mode caps mounts at 3 MB/s for metered links.
+- **Analytics you can read.** Session bytes moved, average and peak throughput, and a sparkline per
+  drive. Drag the cards to order drives the way you think about them — the order is stored and used
+  by mount-all and by the tray.
 - **Private by construction.** The dashboard binds `127.0.0.1`, every request needs a per-session
   token, the config is ACL-locked to your Windows user, and there is no FreeDrive server to phone home.
 
 ## 🚀 Install
 
-1. Download **`FreeDrive-1.0.0-Setup-win-x64.exe`** from [Releases](https://github.com/Analoggeek/FreeDrive/releases/latest)
+1. Download **`FreeDrive-1.1.0-Setup-win-x64.exe`** from [Releases](https://github.com/Analoggeek/FreeDrive/releases/latest)
    (≈117 MB, self-contained).
 2. Run it. Windows may show *"unknown publisher"* — the build is not code-signed; the SHA-256 of the
    release asset is published next to it and every line of source is in this repository.
@@ -134,7 +150,7 @@ Requirements: Node.js 22.x (Linux, macOS or Windows). No C toolchain, no Wine, n
 npm install          # esbuild, pe-library(through resedit), sharp, jsdom for tests
 npm run vendor       # downloads vendor/win/node.exe + vendor/engine/rclone.exe from the npm registry
 npm run icons        # renders app/build/logo.svg → PNG + multi-resolution .ico
-npm run build        # → dist/FreeDrive-1.0.0-Setup-win-x64.exe  (+ .sha256)
+npm run build        # → dist/FreeDrive-1.1.0-Setup-win-x64.exe  (+ .sha256)
 ```
 
 `npm run build` bundles the main process with esbuild, compresses the rclone engine, emits a Node.js

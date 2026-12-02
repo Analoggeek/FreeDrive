@@ -77,6 +77,9 @@ function launchDetached(file, args = [], options = {}) {
       cwd: options.cwd,
       env: { ...process.env, ...(options.env || {}) },
     });
+    // spawn() reports a missing binary asynchronously — without this listener
+    // Node would rethrow it as an uncaught 'error' event and kill the process.
+    child.on('error', () => {});
     child.unref();
     return true;
   } catch {

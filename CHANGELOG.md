@@ -1,5 +1,52 @@
 # Changelog
 
+## 1.1.0 — accounts, analytics and an app that looks after itself
+
+A feature release that ports the best ideas from
+[NS Cloud Drive](https://github.com/naborajs/CloudDrive) into FreeDrive's engine, and turns the
+dashboard from a control panel into a report you can read at a glance.
+
+### Added
+
+- **Account identity per drive.** The engine asks each provider who is signed in
+  (`rclone config userinfo`, JSON or plain text) and the answer is stored with the drive. Cards show
+  the address, the dashboard table gets an *Account* column, and *Refresh account info* re-queries
+  every drive on demand.
+- **True multi-account sign-in.** OAuth and cookie flows now open a **throw-away Chromium profile**
+  (`--user-data-dir` under `%LOCALAPPDATA%\FreeDrive\browser-profiles`), so the provider always shows
+  its account picker instead of silently reusing the last session. Profiles are deleted the moment a
+  token or cookie is captured, and the sign-in window can be reopened or its link copied from the
+  wizard.
+- **Session analytics.** Every mount keeps a 90-sample history of speed and bytes; the Activity view
+  adds session totals, peak and average throughput, idle time per drive and a sparkline. Mounted
+  cards also carry a mini sparkline and their session total.
+- **Drag-to-reorder drives.** Drag any card; the order is persisted and used by *Mount all*, the tray
+  menu and the table.
+- **Tray icon** (`app/src/main/tray.js`): mount all, unmount all, open the dashboard, quit — with a
+  status line refreshed every 15 s, a 30 s health watchdog against a dead backend, and a
+  `showTray` setting to turn it off.
+- **Cache and power rules.** `--vfs-cache-max-age` is now configurable (1 h → 7 days → never), idle
+  drives unmount themselves after 15/30/60 minutes, and **low-bandwidth mode** adds `--bwlimit 3M`
+  to every mount for metered links.
+- **Maintenance actions.** *Clear cached data* per drive (with the bytes freed reported), and
+  *Apply to running drives* which restarts every mount so new flags take effect immediately.
+- **Four accent colours** (Aurora, Emerald, Sunset, Mono) alongside the light/dark themes.
+
+### Changed
+
+- New API surface: `POST /api/drives/:id/userinfo`, `POST /api/userinfo/refresh`,
+  `POST /api/drives/:id/cache/clear`, `POST /api/drives/reorder`, `POST /api/mounts/restart`,
+  `POST /api/signin/open`.
+- Settings gained `cacheMaxAge`, `idleUnmountMinutes`, `lowBandwidth`, `showTray` and `accent`.
+- The UI test suite grew from 14 to 26 assertions (account badges, sparklines, drag wiring,
+  analytics rows, new settings controls) and the preview backend now simulates accounts and history.
+
+### Fixed
+
+- A missing browser (`spawn cmd.exe ENOENT`, e.g. on a machine without Edge/Chrome) raised an
+  uncaught `'error'` event and killed the backend; detached launches now swallow spawn errors.
+- OAuth sign-in opened no window at all when the app asked rclone not to open one.
+
 ## 1.0.0 — first release
 
 The first public build of FreeDrive: unlimited cloud drives on Windows as real drive letters.

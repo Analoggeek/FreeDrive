@@ -265,6 +265,9 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .card-icon.i4 { background: linear-gradient(135deg, #f472b6, #8b5cf6); }
 .card-icon.i5 { background: linear-gradient(135deg, #fbbf24, #f472b6); }
 .card-icon.i6 { background: linear-gradient(135deg, #34d399, #22d3ee); }
+.card-icon.i7 { background: linear-gradient(135deg, #60a5fa, #8b5cf6); }
+.card-icon.i8 { background: linear-gradient(135deg, #f97316, #fbbf24); }
+.card-icon.i9 { background: linear-gradient(135deg, #8b5cf6, #f472b6); }
 .card-icon svg { width: 21px; height: 21px; }
 .card h3 { margin: 0 0 8px; font-size: 17px; letter-spacing: -0.3px; }
 .card p { margin: 0; color: var(--dim); font-size: 14px; }

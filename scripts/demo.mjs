@@ -34,6 +34,7 @@ const driveTemplates = [
     name: 'Work Drive',
     providerId: 'gdrive',
     letter: 'G',
+    user: { email: 'ananya@studio-lumen.com', name: 'Ananya Kaur', plan: 'Google One 200 GB' },
     cacheSizeGb: 40,
     state: 'mounted',
     used: 132 * 1024 ** 3,
@@ -45,6 +46,7 @@ const driveTemplates = [
     name: 'OneDrive — Family',
     providerId: 'onedrive',
     letter: 'H',
+    user: { email: 'ananya.kaur@outlook.com', name: 'Ananya Kaur', plan: 'Microsoft 365 Family' },
     cacheSizeGb: 20,
     state: 'mounted',
     used: 62 * 1024 ** 3,
@@ -56,6 +58,7 @@ const driveTemplates = [
     name: 'TeraBox 1 TB',
     providerId: 'terabox',
     letter: 'T',
+    user: { email: 'freedrive.ba/terabox', name: 'sparrow-9182', plan: 'Free 1 TB' },
     cacheSizeGb: 30,
     state: 'idle',
     used: 340 * 1024 ** 3,
@@ -66,6 +69,7 @@ const driveTemplates = [
     name: 'Media Vault',
     providerId: 's3',
     letter: 'M',
+    user: { email: 'media-vault · ap-south-1', name: 'media-vault', plan: 'AWS S3 Standard' },
     cacheSizeGb: 100,
     state: 'mounted',
     used: 480 * 1024 ** 3,
@@ -77,6 +81,7 @@ const driveTemplates = [
     name: 'Home NAS',
     providerId: 'smb',
     letter: 'N',
+    user: { email: 'nas\\ananya', name: 'NAS', plan: 'SMB share' },
     cacheSizeGb: 20,
     state: 'error',
     error: 'This drive needs the Extra Engines pack (SMB). Install it from Settings → Engine.',
@@ -128,6 +133,7 @@ function driveState() {
       createdAt: now - 86_400_000,
       connected: true,
       note: '',
+      user: template.user || null,
       provider: {
         id: provider?.id,
         name: provider?.name,
@@ -149,10 +155,27 @@ function driveState() {
           transferring,
         },
         cache: mounted ? { bytes: 6_400_000_000 + tick * 100_000, files: 412, maxBytes: template.cacheSizeGb * 1024 ** 3 } : null,
+        history: mounted ? historySeed(template.id) : [],
+        sessionBytes: mounted ? 1_240_000_000 + tick * 3_000_000 : 0,
+        idleForMs: mounted ? (template.id === '4' ? 42 * 60_000 : 12_000) : 0,
+        lowBandwidth: false,
         quota: { used: template.used, total: template.total, free: template.total - template.used },
       },
     };
   });
+}
+
+/** Deterministic-ish transfer history so the sparkline has something to draw. */
+function historySeed(id) {
+  const base = 2_000_000 + (Number(id) || 1) * 900_000;
+  const out = [];
+  const count = 48;
+  for (let i = 0; i < count; i += 1) {
+    const wave = Math.sin((i + Number(id || 0)) / 4.2) * 0.45 + Math.sin(i / 1.7) * 0.18;
+    const speed = i > count - 9 ? 0 : Math.max(0, Math.round(base * (1 + wave)));
+    out.push({ t: now - (count - i) * 4000, speed, bytes: 240_000_000 + i * 1_200_000 });
+  }
+  return out;
 }
 
 const logs = [
@@ -197,6 +220,10 @@ function state() {
         stats: d.runtime.stats,
         cache: d.runtime.cache,
         quota: d.runtime.quota,
+        history: d.runtime.history,
+        sessionBytes: d.runtime.sessionBytes,
+        idleForMs: d.runtime.idleForMs,
+        lowBandwidth: d.runtime.lowBandwidth,
       })),
     settings: {
       theme: 'dark',
@@ -211,6 +238,10 @@ function state() {
       confirmBeforeUnmount: false,
       bandwidthLimit: '',
       cachePerDrive: true,
+      cacheMaxAge: '72h',
+      idleUnmountMinutes: 0,
+      lowBandwidth: false,
+      showTray: true,
     },
     providers: catalog,
     logs: logs.map(([scope, message], i) => ({

@@ -20,6 +20,11 @@ const DEFAULTS = {
     confirmBeforeUnmount: false,
     bandwidthLimit: '',
     cachePerDrive: true,
+    cacheMaxAge: '72h',
+    idleUnmountMinutes: 0,
+    lowBandwidth: false,
+    showTray: true,
+    accent: 'aurora',
   },
 };
 
@@ -102,6 +107,12 @@ function updateDrive(id, patch) {
   return drive;
 }
 
+function setDrives(next) {
+  state.drives = next;
+  save();
+  return state.drives;
+}
+
 function removeDrive(id) {
   const before = state.drives.length;
   state.drives = state.drives.filter((d) => d.id !== id);
@@ -160,6 +171,7 @@ module.exports = {
   updateSettings,
   addDrive,
   updateDrive,
+  setDrives,
   removeDrive,
   openLog,
   log,

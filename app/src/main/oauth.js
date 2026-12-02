@@ -16,7 +16,10 @@ const jobs = new Map();
 
 function startOAuth(type, { extraArgs = [], onUrl = () => {}, onDone = () => {}, onError = () => {} } = {}) {
   const jobId = `oauth_${Date.now().toString(36)}`;
-  const args = ['authorize', type, '--config', paths.rcloneConfig, ...extraArgs];
+  // --auth-no-open-browser: we open the URL ourselves in a throw-away browser
+  // profile, so the provider always offers the account chooser (this is how you
+  // add a *second* Google/Microsoft account to FreeDrive).
+  const args = ['authorize', type, '--auth-no-open-browser', '--config', paths.rcloneConfig, ...extraArgs];
   const child = spawn(engine.enginePath(), args, {
     windowsHide: true,
     stdio: ['pipe', 'pipe', 'pipe'],

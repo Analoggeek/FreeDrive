@@ -93,6 +93,7 @@ function startCookieCapture({
   const deadline = Date.now() + timeoutMs;
   let cancelled = false;
   let ws = null;
+  let signInProfile = null;
 
   const session = {
     id,
@@ -107,7 +108,10 @@ function startCookieCapture({
   (async () => {
     try {
       onStatus({ label: 'Opening the sign-in window', state: 'launching' });
-      winsetup.openAuthWindow(url, port);
+      // A brand-new browser profile each time: TeraBox then shows its own login
+      // form instead of reusing a previous account.
+      signInProfile = `signin-cookie-${id}`;
+      winsetup.openSignInWindow(url, signInProfile, '1000,760', { debugPort: port });
       const version = await waitForDevtools(port, Date.now() + 60_000);
       if (!version) throw new Error('Could not reach the browser window. Is Microsoft Edge installed?');
       onStatus({ label: 'Waiting for you to sign in', state: 'waiting' });
@@ -151,6 +155,9 @@ function startCookieCapture({
         onError(error);
       }
       session.cancel();
+    } finally {
+      // Wipe the throw-away browser profile so the session leaves no trace on disk.
+      try { winsetup.clearSignInProfiles(); } catch { /* ignore */ }
     }
   })();
 

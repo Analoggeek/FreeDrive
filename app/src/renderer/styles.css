@@ -715,3 +715,82 @@ code { font-family: var(--mono); font-size: 11.5px; padding: 1px 5px; border-rad
   .nav-item { justify-content: center; }
   .topbar { flex-direction: column; align-items: flex-start; }
 }
+
+/* ============================================================================
+   v1.1 additions — accents, account identity, sparklines, analytics, drag
+   ========================================================================== */
+
+html[data-accent="emerald"] {
+  --accent-1: #34d399;
+  --accent-2: #10b981;
+  --accent-3: #22d3ee;
+}
+html[data-accent="sunset"] {
+  --accent-1: #fb7185;
+  --accent-2: #f97316;
+  --accent-3: #fbbf24;
+}
+html[data-accent="mono"] {
+  --accent-1: #cbd5e1;
+  --accent-2: #94a3b8;
+  --accent-3: #e2e8f0;
+}
+
+/* accent swatches */
+.swatches { display: flex; gap: 8px; }
+.swatch {
+  width: 26px; height: 26px; border-radius: 9px; cursor: pointer;
+  border: 1px solid var(--border-strong);
+  transition: transform var(--fast), box-shadow var(--fast), border-color var(--fast);
+}
+.swatch:hover { transform: translateY(-1px); }
+.swatch.aurora { background: linear-gradient(135deg, #8b5cf6, #6366f1, #22d3ee); }
+.swatch.emerald { background: linear-gradient(135deg, #34d399, #10b981, #22d3ee); }
+.swatch.sunset { background: linear-gradient(135deg, #fb7185, #f97316, #fbbf24); }
+.swatch.mono { background: linear-gradient(135deg, #e2e8f0, #94a3b8, #475569); }
+.swatch.active { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px color-mix(in srgb, var(--accent-3) 70%, transparent); }
+
+/* account identity on the drive card */
+.drive-user {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 3px; font-size: 11.5px; color: var(--text-dim);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.drive-user svg { width: 12px; height: 12px; opacity: 0.7; flex: none; }
+
+/* sparkline */
+.spark { display: block; width: 96px; height: 26px; overflow: visible; }
+.spark path.line { fill: none; stroke: var(--accent-3); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.spark path.area { fill: color-mix(in srgb, var(--accent-3) 18%, transparent); stroke: none; }
+.drive-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+
+/* drag to reorder */
+.drive-card { cursor: grab; position: relative; }
+.drive-card.dragging { opacity: 0.45; cursor: grabbing; }
+.drive-card.drop-target { border-color: color-mix(in srgb, var(--accent-3) 65%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-3) 30%, transparent); }
+.drag-handle {
+  position: absolute; top: 12px; right: 12px; opacity: 0; transition: opacity var(--fast);
+  color: var(--text-faint); pointer-events: none;
+}
+.drive-card:hover .drag-handle { opacity: 0.8; }
+.drag-handle svg { width: 14px; height: 14px; }
+
+/* analytics */
+.analytics-panel { margin-bottom: 14px; }
+.analytics-totals { display: flex; gap: 22px; }
+.analytics-totals small { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-faint); }
+.analytics-totals strong { font-size: 15px; }
+.analytics-list { display: flex; flex-direction: column; gap: 10px; }
+.analytics-row {
+  display: grid; grid-template-columns: 1.2fr 2fr auto; gap: 14px; align-items: center;
+  padding: 10px 12px; border-radius: var(--radius-md);
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.analytics-row .name { font-size: 12.8px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.analytics-row .name small { display: block; color: var(--text-faint); font-size: 10.8px; font-weight: 400; }
+.analytics-row .spark { width: 100%; height: 34px; }
+.analytics-row .nums { text-align: right; font-size: 11.5px; color: var(--text-dim); white-space: nowrap; }
+.analytics-row .nums strong { display: block; color: var(--text); font-size: 13px; }
+
+/* compact select in settings rows */
+.select.compact { width: auto; min-width: 132px; padding: 7px 10px; }

@@ -75,7 +75,7 @@ function baseFlags(drive) {
   return [
     '--vfs-cache-mode', 'full',
     '--vfs-cache-max-size', `${cacheSize}G`,
-    '--vfs-cache-max-age', '72h',
+    '--vfs-cache-max-age', String(settings.cacheMaxAge && settings.cacheMaxAge !== 'off' ? settings.cacheMaxAge : 'off'),
     '--vfs-write-back', '5s',
     '--cache-dir', cacheDirFor(drive),
     '--dir-cache-time', '20s',
@@ -140,7 +140,11 @@ async function start(driveId) {
     '--config', paths.rcloneConfig,
     ...baseFlags(drive),
     ...(drive.readOnly ? ['--read-only'] : []),
-    ...(store.settings().bandwidthLimit ? ['--bwlimit', store.settings().bandwidthLimit] : []),
+    ...(store.settings().bandwidthLimit
+      ? ['--bwlimit', store.settings().bandwidthLimit]
+      : store.settings().lowBandwidth
+        ? ['--bwlimit', '3M']
+        : []),
     '--rc',
     '--rc-addr', `127.0.0.1:${port}`,
     '--rc-no-auth',
@@ -159,6 +163,10 @@ async function start(driveId) {
     logFile,
     mountPoint,
     stats: { bytes: 0, speed: 0, uploads: 0, downloads: 0, errors: 0, transferring: [] },
+    history: [],
+    sessionBytes: 0,
+    lastSampleBytes: 0,
+    lastActivityAt: Date.now(),
     cache: null,
     quota: null,
     lastQuotaAt: 0,
@@ -233,6 +241,7 @@ async function start(driveId) {
 
   runtime.state = 'mounted';
   runtime.since = Date.now();
+  runtime.lastActivityAt = Date.now();
   runtime.child = child;
   log('mount', `${drive.name} mounted on ${mountPoint}`);
   emit();
@@ -283,8 +292,12 @@ function list() {
       since: runtime.since,
       error: runtime.error,
       stats: runtime.stats,
+      history: runtime.history,
+      sessionBytes: runtime.sessionBytes,
+      idleForMs: Date.now() - (runtime.lastActivityAt || Date.now()),
       cache: runtime.cache,
       quota: runtime.quota,
+      lowBandwidth: Boolean(store.settings().lowBandwidth),
       logTail: tailLog(runtime.logFile, 8),
     });
   }
@@ -351,6 +364,16 @@ function startPolling() {
       if (runtime.state !== 'mounted') continue;
       const stats = await engine.rc(runtime.port, 'core/stats', {}, 2500);
       if (stats) {
+        const delta = Math.max(0, (stats.bytes ?? 0) - (runtime.lastSampleBytes || 0));
+        runtime.lastSampleBytes = stats.bytes ?? 0;
+        if (delta > 0) runtime.sessionBytes += delta;
+        if (delta > 0 || (stats.transferring || []).length) runtime.lastActivityAt = Date.now();
+        runtime.history.push({
+          t: Date.now(),
+          speed: Math.round(stats.speed ?? 0),
+          bytes: Math.round(stats.bytes ?? 0),
+        });
+        if (runtime.history.length > 90) runtime.history.splice(0, runtime.history.length - 90);
         runtime.stats = {
           bytes: stats.bytes ?? 0,
           speed: stats.speed ?? 0,
@@ -377,9 +400,67 @@ function startPolling() {
         };
       }
       if (Date.now() - runtime.lastQuotaAt > 300_000) refreshQuota(id).catch(() => {});
+
+      const idleMinutes = Number(store.settings().idleUnmountMinutes || 0);
+      if (idleMinutes > 0 && runtime.lastActivityAt && Date.now() - runtime.lastActivityAt > idleMinutes * 60_000) {
+        log('mount', `${store.findDrive(id)?.name || id} was idle for ${idleMinutes} min — unmounting`);
+        stop(id, { quiet: true }).catch(() => {});
+      }
     }
     emit();
   }, 2000);
+}
+
+/** Delete a drive's staged cache (only safe once it is unmounted). */
+async function clearCache(driveId) {
+  const runtime = mounts.get(driveId);
+  if (runtime && ['starting', 'mounted', 'stopping'].includes(runtime.state)) {
+    throw new Error('Unmount the drive before clearing its cache.');
+  }
+  const drive = store.findDrive(driveId);
+  if (!drive) throw new Error('Drive not found.');
+  const dir = cacheDirFor(drive);
+  let freed = 0;
+  try {
+    freed = directorySize(dir);
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+  } catch (error) {
+    throw new Error(`Could not clear the cache: ${error.message}`);
+  }
+  log('cache', `Cleared ${(freed / 1e6).toFixed(1)} MB of cache for ${drive.name}`);
+  return { freed };
+}
+
+/** Remount everything that is currently mounted — used after changing flags. */
+async function restartAll() {
+  const active = [...mounts.entries()].filter(([, runtime]) => runtime.state === 'mounted').map(([id]) => id);
+  for (const id of active) await stop(id, { quiet: true });
+  const results = [];
+  for (const id of active) {
+    try {
+      await start(id);
+      results.push({ id, ok: true });
+    } catch (error) {
+      results.push({ id, ok: false, error: error.message });
+    }
+    await sleep(200);
+  }
+  return results;
+}
+
+function directorySize(dir) {
+  let total = 0;
+  try {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) total += directorySize(full);
+      else {
+        try { total += fs.statSync(full).size; } catch { /* ignore */ }
+      }
+    }
+  } catch { /* ignore */ }
+  return total;
 }
 
 /** Kill any engine processes left behind by a crash of the app itself. */
@@ -402,6 +483,9 @@ module.exports = {
   onUpdate,
   mountPointFor,
   refreshQuota,
+  clearCache,
+  restartAll,
+  directorySize,
   tailLog,
   reapOrphans,
   logFileFor,

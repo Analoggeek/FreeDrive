@@ -12,11 +12,19 @@ const installer = require('./installer');
 const providersCatalog = require('./providers');
 const oauth = require('./oauth');
 const cookies = require('./cookies');
+const tray = require('./tray');
 const { sleep } = require('./util');
 const { log } = store;
 
 const bus = new EventEmitter();
 bus.setMaxListeners(64);
+
+/** Filled in by index.js once the server is listening (used by the tray icon). */
+let runtimeCtx = {};
+function setRuntime(ctx) {
+  runtimeCtx = { ...runtimeCtx, ...ctx };
+  return runtimeCtx;
+}
 
 /** Live first-run install state, mirrored into /api/state so a late window still sees it. */
 let setupState = { active: false, percent: 0, label: '' };
@@ -39,6 +47,24 @@ function fail(message, code = 'ERROR') {
   return error;
 }
 
+/** Refresh and store the account a drive is signed in as. */
+async function resolveUser(drive, { persist = true } = {}) {
+  try {
+    const info = await engine.userInfo(drive.remote);
+    if (!info) return null;
+    const user = {
+      email: info.email || null,
+      name: info.name || info.displayName || null,
+      raw: info.raw || null,
+      checkedAt: Date.now(),
+    };
+    if (persist) store.updateDrive(drive.id, { user });
+    return user;
+  } catch {
+    return null;
+  }
+}
+
 function sanitizeDrive(drive) {
   const provider = providersCatalog.getProvider(drive.providerId);
   const runtime = mounts.state(drive.id);
@@ -54,8 +80,12 @@ function sanitizeDrive(drive) {
           category: provider.category,
         }
       : { id: drive.providerId, name: drive.providerId, color: '#7C5CFF', glyph: 'cloud' },
+    user: drive.user || null,
     runtime: {
       state: runtime.state || 'idle',
+      history: runtime.history || [],
+      sessionBytes: runtime.sessionBytes || 0,
+      idleForMs: runtime.idleForMs || 0,
       mountPoint: runtime.mountPoint || (drive.letter ? `${drive.letter}:` : null),
       error: runtime.error || null,
       since: runtime.since || null,
@@ -220,6 +250,7 @@ const handlers = {
       note: String(body.note || '').slice(0, 160),
     };
     store.addDrive(drive);
+    await resolveUser(drive);
     store.log('drive', `Added ${drive.name} (${provider.name})`);
     broadcast({ type: 'state-dirty' });
 
@@ -320,6 +351,55 @@ const handlers = {
     return { state: 'idle' };
   },
 
+  async 'POST /api/drives/:id/userinfo'(body, params) {
+    const drive = store.findDrive(params.id);
+    if (!drive) throw fail('Drive not found.', 'NOT_FOUND');
+    const user = await resolveUser(drive);
+    broadcast({ type: 'state-dirty' });
+    if (!user) throw fail('This provider does not report account details. Give the drive a name instead.', 'NO_USERINFO');
+    return { user };
+  },
+
+  async 'POST /api/userinfo/refresh'() {
+    const results = [];
+    for (const drive of store.drives()) {
+      const user = await resolveUser(drive);
+      results.push({ id: drive.id, ok: Boolean(user), user });
+    }
+    broadcast({ type: 'state-dirty' });
+    return { results };
+  },
+
+  async 'POST /api/drives/:id/cache/clear'(body, params) {
+    const result = await mounts.clearCache(params.id);
+    broadcast({ type: 'state-dirty' });
+    return result;
+  },
+
+  async 'POST /api/drives/reorder'(body) {
+    const order = Array.isArray(body.order) ? body.order : [];
+    const drives = store.drives();
+    const byId = new Map(drives.map((d) => [d.id, d]));
+    const reordered = [];
+    for (const id of order) {
+      const drive = byId.get(id);
+      if (drive) {
+        reordered.push(drive);
+        byId.delete(id);
+      }
+    }
+    for (const drive of byId.values()) reordered.push(drive);
+    store.setDrives(reordered);
+    broadcast({ type: 'state-dirty' });
+    return { order: reordered.map((d) => d.id) };
+  },
+
+  async 'POST /api/mounts/restart'() {
+    const results = await mounts.restartAll();
+    broadcast({ type: 'state-dirty' });
+    return { results };
+  },
+
   async 'POST /api/drives/:id/test'(body, params) {
     const drive = store.findDrive(params.id);
     if (!drive) throw fail('Drive not found.', 'NOT_FOUND');
@@ -358,6 +438,10 @@ const handlers = {
       'confirmBeforeUnmount',
       'bandwidthLimit',
       'cachePerDrive',
+      'cacheMaxAge',
+      'idleUnmountMinutes',
+      'lowBandwidth',
+      'showTray',
     ];
     for (const key of allowed) {
       if (body[key] !== undefined) patch[key] = body[key];
@@ -365,6 +449,10 @@ const handlers = {
     store.updateSettings(patch);
     if (patch.startWithWindows !== undefined && paths.isWindows) {
       await winsetup.setStartWithWindows(Boolean(patch.startWithWindows), installer.installedExe());
+    }
+    if (patch.showTray !== undefined && paths.isWindows) {
+      if (patch.showTray) tray.startTray(runtimeCtx);
+      else tray.stopTray();
     }
     broadcast({ type: 'state-dirty' });
     return store.settings();
@@ -413,11 +501,29 @@ const handlers = {
     if (body.clientSecret) extraArgs.push('--client-secret', String(body.clientSecret));
     oauth.startOAuth(provider.type, {
       extraArgs,
-      onUrl: (url) => broadcast({ type: 'oauth', job: jobId, phase: 'url', url }),
-      onDone: (token) => broadcast({ type: 'oauth', job: jobId, phase: 'token', token }),
-      onError: (error) => broadcast({ type: 'oauth', job: jobId, phase: 'error', message: error.message }),
+      onUrl: (url) => {
+        // Open the consent page in a throw-away profile so the provider always
+        // shows its account picker — required for a second Google/Microsoft account.
+        try { winsetup.openSignInWindow(url); } catch { /* the UI can retry */ }
+        broadcast({ type: 'oauth', job: jobId, phase: 'url', url });
+      },
+      onDone: (token) => {
+        try { winsetup.clearSignInProfiles(); } catch { /* ignore */ }
+        broadcast({ type: 'oauth', job: jobId, phase: 'token', token });
+      },
+      onError: (error) => {
+        try { winsetup.clearSignInProfiles(); } catch { /* ignore */ }
+        broadcast({ type: 'oauth', job: jobId, phase: 'error', message: error.message });
+      },
     });
     return { jobId };
+  },
+
+  async 'POST /api/signin/open'(body) {
+    const target = String(body.url || '');
+    if (!/^https?:\/\//i.test(target)) throw fail('That sign-in link is not a web address.', 'URL');
+    const profile = winsetup.openSignInWindow(target);
+    return { profile, opened: true };
   },
 
   async 'POST /api/cookie/start'(body) {
@@ -471,6 +577,7 @@ const handlers = {
   async 'POST /api/quit'() {
     broadcast({ type: 'goodbye' });
     setImmediate(async () => {
+      tray.stopTray();
       await mounts.stopAll();
       store.persistNow();
       process.exit(0);
@@ -481,6 +588,7 @@ const handlers = {
   async 'POST /api/uninstall'(body) {
     broadcast({ type: 'goodbye' });
     setImmediate(async () => {
+      tray.stopTray();
       await mounts.stopAll();
       await installer.uninstall({ purge: Boolean(body.purge) });
       process.exit(0);
@@ -537,6 +645,7 @@ async function handleApi(method, pathname, body, query) {
 
 module.exports = {
   bus,
+  setRuntime,
   setSetup,
   getSetup: () => setupState,
   broadcast,

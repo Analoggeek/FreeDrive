@@ -110,13 +110,20 @@ async function main() {
   const api = require('./api');
   const winsetup = require('./winsetup');
   const mounts = require('./mounts');
+  const tray = require('./tray');
+
+  api.setRuntime({ port, token, url });
 
   mounts.reapOrphans().catch(() => {});
 
   if (!background) winsetup.openAppWindow(url);
+  try { tray.startTray({ port, token, url }); } catch { /* tray is optional */ }
   log('app', `Dashboard served on http://127.0.0.1:${port}${needsInstall ? ' (setup mode)' : ''}`);
 
-  process.on('exit', clearRuntime);
+  process.on('exit', () => {
+    try { tray.stopTray(); } catch { /* ignore */ }
+    clearRuntime();
+  });
   process.on('SIGINT', () => {
     mounts.stopAll().finally(() => process.exit(0));
   });

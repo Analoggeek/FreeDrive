@@ -60,6 +60,12 @@ try {
   check('engine chip bound', doc.querySelector('#engine-version').textContent.includes('rclone'));
   check('provider count in nav', doc.querySelector('#nav-drive-count').textContent === '5');
   check('activity log rendered', doc.querySelectorAll('.log-row').length > 0, `${doc.querySelectorAll('.log-row').length} rows`);
+  check('account badge on cards', doc.querySelectorAll('.drive-user').length >= 3, `${doc.querySelectorAll('.drive-user').length} badges`);
+  check('sparkline on mounted cards', doc.querySelectorAll('.drive-card .spark path.line').length >= 2, `${doc.querySelectorAll('.drive-card .spark').length} charts`);
+  check('cards are draggable', doc.querySelectorAll('.drive-card[draggable="true"]').length === 5);
+  check('grid drag handlers bound', doc.querySelector('#drive-grid').dataset.dragBound === '1');
+  check('analytics rows', doc.querySelectorAll('#analytics-list .analytics-row').length === 3, `${doc.querySelectorAll('#analytics-list .analytics-row').length} rows`);
+  check('session total computed', doc.querySelector('#ana-total').textContent !== '0 B', doc.querySelector('#ana-total').textContent);
 
   // Navigation
   doc.querySelector('[data-route="drives"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -71,6 +77,10 @@ try {
   await sleep(60);
   check('settings view visible', !doc.querySelector('#view-settings').classList.contains('hidden'));
   check('settings controls bound', doc.querySelector('#set-startup').checked === true);
+  check('cache age control synced', doc.querySelector('#set-cache-age').value === '72h', doc.querySelector('#set-cache-age').value);
+  check('idle unmount control synced', doc.querySelector('#set-idle').value === '0', doc.querySelector('#set-idle').value);
+  check('tray toggle synced', doc.querySelector('#set-tray').checked === true);
+  check('accent swatch active', !!doc.querySelector('#accent-swatches .swatch.active'));
 
   // Add-drive wizard
   doc.querySelector('#btn-add-drive').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -90,6 +100,8 @@ try {
   doc.querySelector('[data-action="edit"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   await sleep(80);
   check('drive settings modal', !!doc.querySelector('[data-edit="letter"]'));
+  check('cache clear action in modal', !!doc.querySelector('[data-action="clear-cache"]'));
+  check('account refresh action in modal', !!doc.querySelector('[data-action="refresh-user"]'));
 
   dom.window.close();
 } catch (error) {

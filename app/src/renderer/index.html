@@ -30,6 +30,7 @@
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4.5 4.5L19 7"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.4v.2"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
     <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.5 18h9.2a3.8 3.8 0 0 0 .4-7.6A5.6 5.6 0 0 0 6.4 11 3.6 3.6 0 0 0 7.5 18z"/></symbol>
     <symbol id="i-photos" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-5 3 3.2L16 11l3 4"/></symbol>
@@ -76,7 +77,7 @@
         <div><strong id="engine-name">Engine</strong><small id="engine-version">checking…</small></div>
       </div>
       <div class="sidebar-meta">
-        <span id="app-version">v1.0.0</span>
+        <span id="app-version">v1.1.0</span>
         <button class="link" id="btn-refresh-state" title="Refresh"><svg><use href="#i-refresh"/></svg></button>
       </div>
     </div>
@@ -160,13 +161,24 @@
     <section class="view hidden" id="view-drives">
       <div class="table-card">
         <table class="table">
-          <thead><tr><th>Drive</th><th>Mount</th><th>Status</th><th>Cache</th><th>Options</th><th></th></tr></thead>
+          <thead><tr><th>Drive</th><th>Account</th><th>Mount</th><th>Status</th><th>Cache</th><th>Options</th><th></th></tr></thead>
           <tbody id="drives-tbody"></tbody>
         </table>
       </div>
     </section>
 
     <section class="view hidden" id="view-activity">
+      <div class="panel analytics-panel">
+        <div class="panel-head">
+          <h2>Session analytics</h2>
+          <div class="analytics-totals">
+            <span><small>Moved this session</small><strong id="ana-total">0 B</strong></span>
+            <span><small>Peak speed</small><strong id="ana-peak">0 B/s</strong></span>
+            <span><small>Idle drives</small><strong id="ana-idle">0</strong></span>
+          </div>
+        </div>
+        <div class="analytics-list" id="analytics-list"></div>
+      </div>
       <div class="split">
         <div class="panel">
           <div class="panel-head"><h2>Live transfers</h2><span class="pill" id="activity-count">0</span></div>
@@ -190,6 +202,15 @@
               <button data-theme-value="light">Light</button>
             </div>
           </div>
+          <div class="field-row">
+            <div class="field-label"><strong>Accent</strong><small>Colour used across the dashboard</small></div>
+            <div class="swatches" id="accent-swatches">
+              <button data-accent-value="aurora" class="swatch aurora" title="Aurora"></button>
+              <button data-accent-value="emerald" class="swatch emerald" title="Emerald"></button>
+              <button data-accent-value="sunset" class="swatch sunset" title="Sunset"></button>
+              <button data-accent-value="mono" class="swatch mono" title="Mono"></button>
+            </div>
+          </div>
         </div>
 
         <div class="panel">
@@ -205,6 +226,10 @@
           <label class="toggle-row">
             <div><strong>Confirm before unmounting</strong><small>Ask before a drive disappears from Explorer</small></div>
             <input type="checkbox" id="set-confirm" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <div><strong>System tray icon</strong><small>Mount, unmount and open the dashboard from the notification area</small></div>
+            <input type="checkbox" id="set-tray" class="switch" />
           </label>
         </div>
 
@@ -228,11 +253,42 @@
         </div>
 
         <div class="panel">
+          <div class="panel-head"><h2>Cache &amp; power</h2></div>
+          <div class="field-row">
+            <div class="field-label"><strong>Drop cached files after</strong><small>Old cache data is evicted automatically</small></div>
+            <select class="select compact" id="set-cache-age">
+              <option value="1h">1 hour</option>
+              <option value="24h">24 hours</option>
+              <option value="72h">3 days</option>
+              <option value="168h">7 days</option>
+              <option value="off">Never</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field-label"><strong>Unmount idle drives</strong><small>Frees the drive letter and stops polling</small></div>
+            <select class="select compact" id="set-idle">
+              <option value="0">Never</option>
+              <option value="15">After 15 min</option>
+              <option value="30">After 30 min</option>
+              <option value="60">After 1 hour</option>
+            </select>
+          </div>
+          <label class="toggle-row">
+            <div><strong>Low-bandwidth mode</strong><small>Cap mounts at 3 MB/s — for metered links and gaming</small></div>
+            <input type="checkbox" id="set-lowbw" class="switch" />
+          </label>
+          <div class="row-actions">
+            <button class="btn ghost" id="btn-apply-flags"><svg><use href="#i-refresh"/></svg>Apply to running drives</button>
+          </div>
+        </div>
+
+        <div class="panel">
           <div class="panel-head"><h2>Engine</h2><span class="pill" id="engine-state">…</span></div>
           <p class="muted">FreeDrive runs on rclone. The bundled engine supports 70+ providers. Install the <strong>Extra Engines pack</strong> to add TeraBox, SMB, PikPak, iCloud Drive, Filen and more.</p>
           <div class="banner-progress hidden" id="engine-progress"><div class="progress slim"><div class="progress-fill" id="engine-fill"></div></div><small id="engine-label"></small></div>
           <div class="row-actions">
             <button class="btn primary" id="btn-extra-engine"><svg><use href="#i-download"/></svg>Install Extra Engines</button>
+            <button class="btn ghost" id="btn-refresh-users"><svg><use href="#i-key"/></svg>Refresh account info</button>
             <button class="btn ghost" id="btn-open-config"><svg><use href="#i-folder"/></svg>Open config folder</button>
           </div>
         </div>
@@ -250,7 +306,7 @@
 
         <div class="panel about">
           <div class="panel-head"><h2>About</h2></div>
-          <p class="muted">FreeDrive v<span id="about-version">1.0.0</span> · unlimited drives · MIT licensed · powered by <a href="https://rclone.org" target="_blank" rel="noreferrer">rclone</a> and <a href="https://winfsp.dev" target="_blank" rel="noreferrer">WinFsp</a>.</p>
+          <p class="muted">FreeDrive v<span id="about-version">1.1.0</span> · unlimited drives · MIT licensed · powered by <a href="https://rclone.org" target="_blank" rel="noreferrer">rclone</a> and <a href="https://winfsp.dev" target="_blank" rel="noreferrer">WinFsp</a>.</p>
         </div>
       </div>
     </section>

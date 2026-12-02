@@ -71,6 +71,48 @@ function openAuthWindow(url, port, { profile = 'auth', size = '1080,820' } = {})
   return browser;
 }
 
+/**
+ * Open a URL in a signed-in browser window with a brand-new profile.
+ * A fresh profile means the provider shows its account picker instead of
+ * silently reusing the last session — essential for multi-account setups.
+ */
+function openSignInWindow(url, profile = `signin-${Date.now().toString(36)}`, size = '1000,760', { debugPort = 0 } = {}) {
+  if (!/^https?:\/\//i.test(String(url || ''))) throw new Error('A sign-in window needs an http(s) address.');
+  const browser = findBrowser();
+  const userDataDir = path.join(paths.browserProfile, profile);
+  try {
+    fs.mkdirSync(userDataDir, { recursive: true });
+  } catch { /* ignore */ }
+  if (!browser) {
+    // No Chromium: fall back to the default browser.
+    return launchDetached('cmd.exe', ['/c', 'start', '', url]);
+  }
+  const args = [
+    `--app=${url}`,
+    `--window-size=${size}`,
+    `--user-data-dir=${userDataDir}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+  ];
+  if (debugPort) {
+    args.push(`--remote-debugging-port=${debugPort}`, '--remote-allow-origins=*');
+  }
+  launchDetached(browser, args);
+  return profile;
+}
+
+/** Delete throw-away sign-in profiles once they are no longer needed. */
+function clearSignInProfiles(keep = []) {
+  const base = paths.browserProfile;
+  try {
+    for (const entry of fs.readdirSync(base)) {
+      if (!entry.startsWith('signin-')) continue;
+      if (keep.includes(entry)) continue;
+      fs.rmSync(path.join(base, entry), { recursive: true, force: true });
+    }
+  } catch { /* ignore */ }
+}
+
 /* --------------------------------------------------------------- drive letters */
 
 let lettersCache = { at: 0, value: null };
@@ -305,6 +347,8 @@ module.exports = {
   findBrowser,
   openAppWindow,
   openAuthWindow,
+  openSignInWindow,
+  clearSignInProfiles,
   usedDriveLetters,
   mountPointInUse,
   suggestLetters,

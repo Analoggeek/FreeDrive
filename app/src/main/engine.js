@@ -128,6 +128,36 @@ async function remoteExists(name) {
     .includes(name);
 }
 
+/**
+ * Which account a remote is signed in as (rclone >= 1.67).
+ * This is what lets every drive show "mounted as user@example.com", so several
+ * accounts of the same provider stay distinguishable.
+ */
+async function userInfo(name) {
+  const res = await run(enginePath(), ['config', 'userinfo', name, '--json', ...configArgs()], { timeout: 20000 });
+  if (res.code !== 0) {
+    const plain = await run(enginePath(), ['config', 'userinfo', name, ...configArgs()], { timeout: 20000 });
+    if (plain.code !== 0) return null;
+    const info = {};
+    for (const line of plain.stdout.split(/\r?\n/)) {
+      const match = /^\s*([A-Za-z ]+):\s*(.+)$/.exec(line);
+      if (match) info[match[1].trim().toLowerCase()] = match[2].trim();
+    }
+    return Object.keys(info).length ? { ...info, email: info.email || info.name || null, name: info.name || null } : null;
+  }
+  try {
+    const parsed = JSON.parse(res.stdout);
+    return {
+      ...parsed,
+      email: parsed.email || parsed.Email || parsed.user || parsed.username || null,
+      name: parsed.name || parsed.Name || null,
+    };
+  } catch {
+    const text = res.stdout.trim();
+    return text ? { raw: text, email: /[\w.+-]+@[\w.-]+/.exec(text)?.[0] || null } : null;
+  }
+}
+
 /** Free/total space reported by the provider (not every backend supports it). */
 async function about(name) {
   const res = await run(enginePath(), ['about', `${name}:`, '--json', ...configArgs()], { timeout: 25000 });
@@ -276,6 +306,7 @@ module.exports = {
   deleteRemote,
   remoteExists,
   about,
+  userInfo,
   probe,
   rc,
   rcAlive,

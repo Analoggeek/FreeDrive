@@ -106,6 +106,20 @@ function toast(kind, title, message, timeout = 5200) {
   }, timeout);
 }
 
+/** Tiny inline sparkline from the 90-sample transfer history. */
+function sparklineHtml(history, { width = 96, height = 26 } = {}) {
+  const samples = (history || []).slice(-60).map((h) => Number(h.speed) || 0);
+  if (samples.length < 2) {
+    return `<svg class="spark" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none"><path class="line" d="M0 ${height - 2} L${width} ${height - 2}" opacity="0.35"/></svg>`;
+  }
+  const max = Math.max(1, ...samples);
+  const step = width / (samples.length - 1);
+  const points = samples.map((v, i) => [i * step, height - 1.5 - (v / max) * (height - 4)]);
+  const line = points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const area = `${line} L${width} ${height} L0 ${height} Z`;
+  return `<svg class="spark" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="${area}"/><path class="line" d="${line}"/></svg>`;
+}
+
 /* --------------------------------------------------------------------- state */
 
 function mergeRuntime(drive) {
@@ -123,6 +137,10 @@ function mergeRuntime(drive) {
       cache: runtime.cache || drive.runtime.cache,
       quota: runtime.quota || drive.runtime.quota,
       pid: runtime.pid,
+      history: runtime.history || [],
+      sessionBytes: Number(runtime.sessionBytes) || 0,
+      idleForMs: Number(runtime.idleForMs) || 0,
+      lowBandwidth: Boolean(runtime.lowBandwidth),
     },
   };
 }
@@ -165,6 +183,7 @@ async function refreshActivity() {
 function applyTheme() {
   const theme = state.settings.theme || 'dark';
   document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.accent = state.settings.accent || 'aurora';
   $$('#theme-segmented button').forEach((b) => b.classList.toggle('active', b.dataset.themeValue === theme));
 }
 
@@ -246,13 +265,17 @@ function driveCardHtml(drive) {
     : `<button class="btn small primary" data-action="mount" data-id="${drive.id}"><svg><use href="#i-play"/></svg>Mount</button>
        <button class="btn small ghost" data-action="test" data-id="${drive.id}"><svg><use href="#i-refresh"/></svg>Test</button>`;
 
+  const account = drive.user && (drive.user.email || drive.user.name) ? drive.user.email || drive.user.name : '';
+
   return `
-  <article class="drive-card ${mounted ? 'mounted' : ''}" style="--glyph-color:${esc(provider.color || '#8B5CF6')}" data-id="${drive.id}">
+  <article class="drive-card ${mounted ? 'mounted' : ''}" style="--glyph-color:${esc(provider.color || '#8B5CF6')}" data-id="${drive.id}" draggable="true">
+    <span class="drag-handle"><svg><use href="#i-menu"/></svg></span>
     <div class="drive-top">
       <div class="drive-glyph"><svg><use href="#${iconFor(glyphFor(drive))}"/></svg></div>
       <div class="drive-ident">
         <div class="drive-name" title="${esc(drive.name)}">${esc(drive.name)}</div>
         <div class="drive-provider">${esc(provider.name || drive.type)}${drive.readOnly ? ' · read-only' : ''}</div>
+        ${account ? `<div class="drive-user" title="${esc(account)}"><svg><use href="#i-key"/></svg>${esc(account)}</div>` : ''}
       </div>
       <span class="letter-badge">${drive.letter ? `${esc(drive.letter)}:` : 'no letter'}</span>
     </div>
@@ -265,6 +288,10 @@ function driveCardHtml(drive) {
         <span>${mounted && runtime.cache ? `cache ${fmtBytes(runtime.cache.bytes)}` : `${drive.cacheSizeGb || 20} GB cache`}</span>
       </div>
     </div>
+    <div class="drive-foot">
+      <span class="muted" style="font-size:11px">${mounted ? `${fmtBytes(runtime.sessionBytes || 0)} this session` : 'Drag to reorder'}</span>
+      ${mounted ? sparklineHtml(runtime.history) : ''}
+    </div>
     <div class="drive-actions">
       ${actions}
       <button class="btn small ghost" data-action="edit" data-id="${drive.id}" aria-label="Drive settings" style="flex:0 0 auto"><svg><use href="#i-settings"/></svg></button>
@@ -273,6 +300,7 @@ function driveCardHtml(drive) {
 }
 
 function renderDriveGrid(drives) {
+  bindDragReorder();
   const filter = state.filter;
   const filtered = drives.filter((d) => {
     if (filter === 'mounted') return d.runtime.state === 'mounted';
@@ -295,18 +323,20 @@ function renderDrivesTable(drives) {
   const body = $('#drives-tbody');
   if (!body) return;
   if (!drives.length) {
-    body.innerHTML = `<tr><td colspan="6" class="muted">No drives yet — add one to get started.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="7" class="muted">No drives yet — add one to get started.</td></tr>`;
     return;
   }
   body.innerHTML = drives
     .map((drive) => {
       const status = drive.runtime.state;
       const statusLabel = status === 'mounted' ? 'Mounted' : status === 'error' ? 'Error' : status === 'starting' ? 'Mounting' : 'Offline';
+      const account = drive.user && (drive.user.email || drive.user.name) ? drive.user.email || drive.user.name : '—';
       return `<tr data-id="${drive.id}">
         <td><div class="cell-drive">
           <span class="drive-glyph" style="width:32px;height:32px;--glyph-color:${esc(drive.provider.color)}"><svg style="width:17px;height:17px"><use href="#${iconFor(glyphFor(drive))}"/></svg></span>
           <div><strong>${esc(drive.name)}</strong><div class="muted" style="font-size:11.5px">${esc(drive.provider.name)}</div></div>
         </div></td>
+        <td class="muted" title="${esc(account)}">${esc(account.length > 26 ? `${account.slice(0, 25)}…` : account)}</td>
         <td><span class="letter-badge">${drive.letter ? `${esc(drive.letter)}:` : '—'}</span></td>
         <td><span class="status ${status}" style="margin:0"><span class="dot"></span>${statusLabel}</span></td>
         <td class="muted">${drive.cacheSizeGb || 20} GB${drive.readOnly ? ' · read-only' : ''}</td>
@@ -345,6 +375,8 @@ function renderActivity() {
         .join('')
     : `<p class="muted" style="margin:0">No active transfers. Files appear here while Windows reads or writes them.</p>`;
 
+  renderAnalytics(transfers);
+
   const logs = (state.logs || []).slice().reverse().slice(0, 200);
   $('#log-list').innerHTML = logs.length
     ? logs
@@ -359,6 +391,35 @@ function renderActivity() {
     : `<p class="muted" style="margin:0">Nothing logged yet.</p>`;
 }
 
+function renderAnalytics(transfers = []) {
+  const list = $('#analytics-list');
+  if (!list) return;
+  const drives = state.drives.map(mergeRuntime).filter((d) => d.runtime.state === 'mounted');
+  const sessionTotal = drives.reduce((sum, d) => sum + (Number(d.runtime.sessionBytes) || 0), 0);
+  const peak = state.mounts.reduce((max, m) => Math.max(max, Number(m.stats?.speed) || 0), 0);
+  const idle = drives.filter((d) => (Number(d.runtime.idleForMs) || 0) > 5 * 60_000).length;
+  $('#ana-total').textContent = fmtBytes(sessionTotal);
+  $('#ana-peak').textContent = fmtSpeed(peak);
+  $('#ana-idle').textContent = String(idle);
+
+  if (!drives.length) {
+    list.innerHTML = `<p class="muted" style="margin:0">Mount a drive to start collecting transfer analytics. Samples are kept in memory for this session only.</p>`;
+    return;
+  }
+  list.innerHTML = drives
+    .map((drive) => {
+      const history = (drive.runtime.history || []).slice(-30);
+      const avg = history.length ? history.reduce((sum, h) => sum + (Number(h.speed) || 0), 0) / history.length : 0;
+      const idleFor = Number(drive.runtime.idleForMs) || 0;
+      return `<div class="analytics-row">
+        <div class="name">${esc(drive.name)}<small>${esc(drive.provider?.name || drive.type)} · ${drive.letter ? `${esc(drive.letter)}:` : 'no letter'}</small></div>
+        ${sparklineHtml(history, { width: 240, height: 34 })}
+        <div class="nums"><strong>${fmtBytes(drive.runtime.sessionBytes || 0)}</strong>avg ${fmtSpeed(avg)} · idle ${idleFor > 60_000 ? timeAgo(Date.now() - idleFor) : 'now'}</div>
+      </div>`;
+    })
+    .join('');
+}
+
 function renderSettings() {
   const s = state.settings;
   const setChecked = (sel, value) => {
@@ -368,6 +429,13 @@ function renderSettings() {
   setChecked('#set-startup', s.startWithWindows);
   setChecked('#set-mount-launch', s.mountOnLaunch);
   setChecked('#set-confirm', s.confirmBeforeUnmount);
+  setChecked('#set-tray', s.showTray);
+  setChecked('#set-lowbw', s.lowBandwidth);
+  const age = $('#set-cache-age');
+  if (age) age.value = String(s.cacheMaxAge || '72h');
+  const idle = $('#set-idle');
+  if (idle) idle.value = String(Number(s.idleUnmountMinutes) || 0);
+  $$('#accent-swatches .swatch').forEach((b) => b.classList.toggle('active', (s.accent || 'aurora') === b.dataset.accentValue));
   const cache = $('#set-cache');
   if (cache) {
     cache.value = String(s.defaultCacheSizeGb || 20);
@@ -556,9 +624,12 @@ function detailsStepHtml() {
             <small>FreeDrive opens the official ${esc(provider.name)} page. Your password never enters this app.</small>
             <div class="status-line">${esc(wizard.oauth.message || 'No browser window open yet.')}</div>
           </div>
-          <button class="btn ${wizard.oauth.state === 'done' ? 'ghost' : 'primary'}" data-wizard="oauth" ${wizard.oauth.state === 'waiting' ? 'disabled' : ''}>
-            ${wizard.oauth.state === 'done' ? 'Sign in again' : 'Open sign-in'}
-          </button>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="btn ${wizard.oauth.state === 'done' ? 'ghost' : 'primary'}" data-wizard="oauth" ${wizard.oauth.state === 'waiting' && !wizard.oauth.url ? 'disabled' : ''}>
+              ${wizard.oauth.state === 'done' ? 'Sign in again' : wizard.oauth.url ? 'Reopen window' : 'Open sign-in'}
+            </button>
+            ${wizard.oauth.url ? `<button class="btn small ghost" data-wizard="oauth-link">Copy link</button>` : ''}
+          </div>
         </div>`
       : provider.auth === 'cookie'
         ? `<div class="oauth-box">
@@ -711,6 +782,18 @@ function openDriveSettings(id) {
       <div class="field full">
         <label>Connection</label>
         <span class="help">Provider: ${esc(drive.provider.name)} · engine: ${esc(drive.engine)} · remote <code>${esc(drive.remote)}</code></span>
+      </div>
+      <div class="field full">
+        <label>Account</label>
+        <span class="help">${
+          drive.user && (drive.user.email || drive.user.name)
+            ? `${esc(drive.user.email || drive.user.name)}${drive.user.plan ? ` · ${esc(drive.user.plan)}` : ''}<br/>`
+            : ''
+        }${drive.runtime.state === 'mounted' ? `Cached on disk: ${fmtBytes(drive.runtime.cache?.bytes || 0)}` : 'Mount the drive to see cached data'}</span>
+      </div>
+      <div class="field full row-actions" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost small" data-action="refresh-user" data-id="${drive.id}"><svg><use href="#i-key"/></svg>Refresh account info</button>
+        <button class="btn ghost small" data-action="clear-cache" data-id="${drive.id}" ${drive.runtime.state === 'mounted' ? 'disabled title="Unmount the drive first"' : ''}><svg><use href="#i-bucket"/></svg>Clear cached data</button>
       </div>
     </div>`;
   const foot = `
@@ -892,6 +975,57 @@ function bindGlobalEvents() {
   $('#set-cache').addEventListener('change', (e) => saveSetting('defaultCacheSizeGb', Number(e.target.value)));
   $('#set-bwlimit').addEventListener('change', (e) => saveSetting('bandwidthLimit', e.target.value.trim()));
   $('#set-flags').addEventListener('change', (e) => saveSetting('defaultExtraFlags', e.target.value.trim()));
+  $('#set-tray').addEventListener('change', (e) => saveSetting('showTray', e.target.checked));
+  $('#set-lowbw').addEventListener('change', (e) => {
+    state.settings.lowBandwidth = e.target.checked;
+    saveSetting('lowBandwidth', e.target.checked);
+    toast('ok', e.target.checked ? 'Low-bandwidth mode on' : 'Low-bandwidth mode off', 'Apply to running drives to take effect.');
+  });
+  $('#set-cache-age').addEventListener('change', (e) => {
+    state.settings.cacheMaxAge = e.target.value;
+    saveSetting('cacheMaxAge', e.target.value);
+  });
+  $('#set-idle').addEventListener('change', (e) => {
+    state.settings.idleUnmountMinutes = Number(e.target.value);
+    saveSetting('idleUnmountMinutes', Number(e.target.value));
+  });
+  $('#btn-apply-flags').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    if (!window.confirm('Restart every mounted drive? Open Explorer windows will briefly disconnect.')) return;
+    await withBusy(button, async () => {
+      try {
+        await api('POST', '/api/mounts/restart');
+        toast('ok', 'Drives restarted', 'New cache and bandwidth settings are live.');
+      } catch (error) {
+        toast('error', 'Restart failed', error.message);
+      }
+      await refresh();
+    });
+  });
+
+  $('#accent-swatches').addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-accent-value]');
+    if (!button) return;
+    state.settings.accent = button.dataset.accentValue;
+    applyTheme();
+    renderSettings();
+    await api('POST', '/api/settings', { accent: button.dataset.accentValue }).catch((error) =>
+      toast('error', 'Could not save', error.message),
+    );
+  });
+
+  $('#btn-refresh-users').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    await withBusy(button, async () => {
+      try {
+        await api('POST', '/api/userinfo/refresh');
+        toast('ok', 'Account details refreshed', 'Each signed-in account was queried again.');
+      } catch (error) {
+        toast('error', 'Refresh failed', error.message);
+      }
+      await refresh();
+    });
+  });
 
   $('#btn-reveal-install').addEventListener('click', () => api('POST', '/api/reveal', { target: 'install' }).catch(() => {}));
   $('#btn-reveal-logs').addEventListener('click', () => api('POST', '/api/reveal', { target: 'logs' }).catch(() => {}));
@@ -931,6 +1065,29 @@ function bindGlobalEvents() {
       if (name === 'edit') return openDriveSettings(id);
       if (name === 'delete') return removeDrive(id);
       if (name === 'save-settings') return saveDriveSettings(id);
+      if (name === 'refresh-user') {
+        if (!action.dataset.busy) {
+          action.dataset.busy = '1';
+          api('POST', `/api/drives/${id}/userinfo`)
+            .then(async () => {
+              await refresh();
+              openDriveSettings(id);
+              toast('ok', 'Account updated', 'FreeDrive asked the provider who is signed in.');
+            })
+            .catch((error) => toast('error', 'Could not read account', error.message))
+            .finally(() => delete action.dataset.busy);
+        }
+        return undefined;
+      }
+      if (name === 'clear-cache') {
+        if (!window.confirm('Delete cached copies for this drive? Cloud files are untouched; open files may reload.')) return undefined;
+        return api('POST', `/api/drives/${id}/cache/clear`)
+          .then((result) => {
+            toast('ok', 'Cache cleared', `${fmtBytes(result?.freed || 0)} freed.`);
+            return refresh();
+          })
+          .catch((error) => toast('error', 'Could not clear cache', error.message));
+      }
     }
     if (event.target.closest('[data-close]')) {
       closeModal();
@@ -950,7 +1107,26 @@ function bindGlobalEvents() {
         state.wizard.showAdvanced = !state.wizard.showAdvanced;
         renderWizard();
       }
-      if (kind === 'oauth') startOAuthFlow();
+      if (kind === 'oauth') {
+        if (state.wizard?.oauth?.url && state.wizard.oauth.state !== 'done') {
+          api('POST', '/api/signin/open', { url: state.wizard.oauth.url })
+            .then(() => toast('ok', 'Sign-in window reopened', 'Finish signing in and come back here.'))
+            .catch((error) => toast('error', 'Could not open the window', error.message));
+          return;
+        }
+        startOAuthFlow();
+      }
+      if (kind === 'oauth-link') {
+        const url = state.wizard?.oauth?.url || '';
+        if (!url) return;
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(url).then(
+            () => toast('ok', 'Link copied', 'Paste it into any browser to finish signing in.'),
+            () => toast('error', 'Could not copy', 'Select the link from the status line instead.'),
+          );
+        }
+        return;
+      }
       if (kind === 'cookie') startCookieFlow();
       return;
     }
@@ -958,7 +1134,7 @@ function bindGlobalEvents() {
     if (providerCard) {
       state.wizard.providerId = providerCard.dataset.provider;
       state.wizard.fields = {};
-      state.wizard.oauth = { state: 'idle', message: '', token: null };
+      state.wizard.oauth = { state: 'idle', message: '', token: null, url: null };
       state.wizard.cookie = { state: 'idle', message: '', value: null };
       renderWizard();
       return;
@@ -1014,6 +1190,61 @@ function bindGlobalEvents() {
   });
 }
 
+function bindDragReorder() {
+  const grid = $('#drive-grid');
+  if (!grid || grid.dataset.dragBound) return;
+  grid.dataset.dragBound = '1';
+  let dragging = null;
+
+  grid.addEventListener('dragstart', (event) => {
+    const card = event.target.closest('.drive-card');
+    if (!card) return;
+    dragging = card.dataset.id;
+    card.classList.add('dragging');
+    event.dataTransfer.effectAllowed = 'move';
+    try { event.dataTransfer.setData('text/plain', dragging); } catch { /* ignore */ }
+  });
+
+  grid.addEventListener('dragover', (event) => {
+    const card = event.target.closest('.drive-card');
+    if (!card || !dragging || card.dataset.id === dragging) return;
+    event.preventDefault();
+    $$('.drive-card.drop-target', grid).forEach((c) => c !== card && c.classList.remove('drop-target'));
+    card.classList.add('drop-target');
+  });
+
+  grid.addEventListener('dragleave', (event) => {
+    const card = event.target.closest('.drive-card');
+    if (card) card.classList.remove('drop-target');
+  });
+
+  grid.addEventListener('dragend', () => {
+    dragging = null;
+    $$('.drive-card', grid).forEach((c) => c.classList.remove('dragging', 'drop-target'));
+  });
+
+  grid.addEventListener('drop', async (event) => {
+    const card = event.target.closest('.drive-card');
+    if (!card || !dragging || card.dataset.id === dragging) return;
+    event.preventDefault();
+    const order = state.drives.map((d) => d.id).filter((id) => id !== dragging);
+    const targetIndex = order.indexOf(card.dataset.id);
+    order.splice(targetIndex < 0 ? order.length : targetIndex, 0, dragging);
+    // optimistic reorder so the grid does not flicker back
+    state.drives = order.map((id) => state.drives.find((d) => d.id === id)).filter(Boolean);
+    dragging = null;
+    $$('.drive-card', grid).forEach((c) => c.classList.remove('dragging', 'drop-target'));
+    renderAll();
+    try {
+      await api('POST', '/api/drives/reorder', { order });
+      toast('ok', 'Drive order saved', 'The new order is used everywhere, including the mount-all list.');
+    } catch (error) {
+      toast('error', 'Could not save order', error.message);
+      await refresh();
+    }
+  });
+}
+
 function setFilter(filter) {
   state.filter = filter;
   $$('.section-tools .chip').forEach((chip) => chip.classList.toggle('active', chip.id === `chip-${filter}`));
@@ -1023,7 +1254,7 @@ function setFilter(filter) {
 async function startOAuthFlow() {
   const wizard = state.wizard;
   const provider = providerById(wizard.providerId);
-  wizard.oauth = { state: 'waiting', message: 'Waiting for the browser…', token: null };
+  wizard.oauth = { state: 'waiting', message: 'Waiting for the browser…', token: null, url: null };
   renderWizard();
   try {
     await api('POST', '/api/oauth/start', {
@@ -1103,15 +1334,20 @@ function handleEvent(event) {
     renderEngineChip();
   } else if (event.type === 'oauth' && state.wizard) {
     if (event.phase === 'url') {
-      state.wizard.oauth = { state: 'waiting', message: 'Finish signing in — the browser window should be open.', token: null };
+      state.wizard.oauth = {
+        state: 'waiting',
+        message: 'A browser window opened. Finish signing in, then come back here.',
+        token: null,
+        url: event.url || null,
+      };
       renderWizard();
     }
     if (event.phase === 'token') {
-      state.wizard.oauth = { state: 'done', message: 'Signed in. Continue to the next step.', token: event.token };
+      state.wizard.oauth = { state: 'done', message: 'Signed in. Continue to the next step.', token: event.token, url: null };
       renderWizard();
     }
     if (event.phase === 'error') {
-      state.wizard.oauth = { state: 'error', message: event.message, token: null };
+      state.wizard.oauth = { state: 'error', message: event.message, token: null, url: null };
       renderWizard();
     }
   } else if (event.type === 'cookie' && state.wizard) {
