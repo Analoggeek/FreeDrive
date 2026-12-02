@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.1 — supplied artwork as the real mark, smaller download button
+
+### Logo
+- The supplied cloud + Windows artwork is now the single source of truth: background removed to
+  alpha (luminance cut + soft edge band), seated on a 1024×1024 navy glass tile with a 22 % rounded
+  mask, then rendered into every size.
+- `app/build/logo-source.png` → 8 PNG sizes, `icon.ico` (256→16), `app-icon.png`, dashboard favicon,
+  `assets/logo.png`, `assets/icon.png`, `assets/icon-512.png`, and a rebuilt social card.
+- `logo.svg` is kept as a self-contained wrapper (embedded 256 px PNG) so the renderer, installer and
+  README need no changes.
+- Site palette moved from violet to the artwork's azure (`#2f86ff` → `#0ea5e9`); blue brand glow.
+
+### Fixed
+- Download button no longer stretches to 320 px and no longer contains the 36-character filename:
+  label is “Download for Windows”, `flex: 0 1 auto`, normal padding. The file name lives in a
+  monospace caption underneath (`FreeDrive-1.2.1-Setup-win-x64.exe · 117 MB · Windows x64`).
+
 ## 1.2.0 — FreeDrive by Analoggeek
 
 ### Logo
