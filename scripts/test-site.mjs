@@ -40,6 +40,11 @@ check('touch/hover media query', /@media \(hover: none\)/.test(css));
 check('fluid type with clamp()', (css.match(/clamp\(/g) || []).length >= 15, `${(css.match(/clamp\(/g) || []).length} clamps`);
 check('no horizontal overflow guard', /overflow-x: clip/.test(css));
 check('print styles', /@media print/.test(css));
+check('phone breakpoint at 560px', /@media \(max-width: 560px\)/.test(css));
+check('small-phone breakpoint at 380px', /@media \(max-width: 380px\)/.test(css));
+check('hero flattens on phones', /perspective: none/.test(css) && /\.panel-2, \.panel-3, \.ring/.test(css));
+check('long filenames may wrap', /overflow-wrap: break-word/.test(css) && !/\.btn \{[^}]*white-space: nowrap/.test(css));
+check('download buttons stack on phones', /\.dl-actions \{ flex-direction: column; align-items: stretch; \}/.test(css));
 
 /* ------------------------------------------------------------------- jsdom */
 const errors = [];

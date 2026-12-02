@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.1.4 — actually responsive on a phone
+
+Two surfaces, one report: "it isn't responsive on mobile". Both were fixed, and the real culprits
+were overflow bugs rather than missing breakpoints.
+
+### Fixed — dashboard (the app UI)
+
+- The sidebar, drive grid, settings grid, provider grid and wizard form no longer force fixed
+  minimum widths (`248px` rail, `310px` cards, `330px` panels) that pushed the layout wider than a
+  phone screen. Every auto-fill track now uses `minmax(min(100%, Npx), 1fr)`.
+- **New phone layout below 760 px:** the sidebar becomes a scrollable top bar with labels, the main
+  column scrolls on its own, the top bar actions become full-width rows, drive cards go single
+  column, and the drives table scrolls horizontally instead of squashing.
+- Modals become full-height sheets (`100dvh` with a `100vh` fallback), the wizard form collapses to
+  one column, and toasts span the width with safe-area padding.
+- Touch devices lose hover-only affordances (card lift, drag handle ghosting).
+
+### Fixed — website
+
+- **Long content could push the layout:** `white-space: nowrap` on every button meant the
+  `FreeDrive-…-Setup-win-x64.exe` label (~304 px of text) could not wrap. Buttons now wrap, are capped
+  at `max-width: 100%`, and the download actions stack vertically under 560 px.
+- **The hero 3D scene is flattened on phones** (≤ 560 px): panels become a plain stacked list with no
+  perspective, rings/chips/hidden cards are removed, so nothing can bleed past the viewport edge.
+- New 380 px breakpoint (smaller padding, brand wordmark hidden, tighter type), `min-width: 0` for
+  grid/flex children, `overflow-wrap: break-word` globally, `overflow-x: clip` backstop kept.
+- Verified by measurement: at 380 px the widest single-line strings (setup filename, hero headline,
+  status badge, brand) all fit inside the content box.
+
+### Tooling
+
+- `scripts/test-site.mjs` grew to **36 checks**, now including the 560 px and 380 px breakpoints, the
+  flatten-on-phone rule, button wrapping and the stacked download actions.
+
 ## 1.1.3 — a cinematic 3D site, built for every screen
 
 The marketing site was rebuilt from scratch: same words, completely new stage.
