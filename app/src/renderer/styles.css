@@ -802,7 +802,7 @@ html[data-accent="mono"] {
    usable when the same dashboard is opened on a phone or a narrow window.
    ========================================================================== */
 
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   html, body { height: auto; }
 
   .app-shell {

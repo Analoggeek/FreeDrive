@@ -22,6 +22,7 @@ const allowed = [
   /^\/styles\.css$/,
   /^\/site\.js$/,
   /^\/robots\.txt$/,
+  /^\/responsive\.html$/,
   /^\/sitemap\.xml$/,
   /^\/manifest\.webmanifest$/,
   /^\/assets\/[\w.-]+$/,

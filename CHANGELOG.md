@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.1.5 — layouts that stack no matter what wraps them
+
+Report: *the layout never stacks*. Root cause: the stacking rules relied on viewport media queries,
+which do nothing when a page is rendered inside a fixed, wide frame and scaled down — and several
+fixed-width tracks could also push the content wider than the screen.
+
+### Changed
+
+- **Intrinsic layout everywhere on the site.** Hero, compare, performance, FAQ, steps, stat band,
+  download meta and footer are now `repeat(auto-fit, minmax(min(100%, Npx), 1fr))` tracks. They stack
+  because there is not enough room — not because a breakpoint happened to fire. 10 auto-fit tracks.
+- **Container queries for the comparison table** (`@container (max-width: 560px)`), so it reflows on
+  its own column width even when the page is wide.
+- **Dashboard stacks earlier** (≤ 820 px instead of 760 px) so a narrow window behaves like a phone.
+- New **`/responsive.html`** — a check page that renders the real site inside exact 390 / 430 / 768 px
+  frames (and any other page via `?add=<url>&w=390&label=…`). If a layout stacks there, the CSS is
+  correct and the outer container is the problem.
+
+### Fixed
+
+- Buttons could not wrap (`white-space: nowrap`) and the 304 px setup filename overflowed narrow
+  screens; they now wrap, cap at `max-width: 100%` and stack under 560 px.
+- The hero's 3D scene flattens to a plain stack on phones so it cannot bleed past the viewport.
+- `min-width: 0` on layout children, global `overflow-wrap: break-word`, `overflow-x: clip` backstop.
+
 ## 1.1.4 — actually responsive on a phone
 
 Two surfaces, one report: "it isn't responsive on mobile". Both were fixed, and the real culprits
