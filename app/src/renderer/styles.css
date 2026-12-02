@@ -125,7 +125,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   color: var(--text);
 }
 .brand:hover { text-decoration: none; }
-.brand-mark { width: 34px; height: 34px; filter: drop-shadow(0 6px 14px rgba(99, 102, 241, 0.45)); }
+.brand-mark { width: 34px; height: 34px; filter: drop-shadow(0 6px 16px rgba(124, 92, 255, 0.42)); }
 .brand-text { font-size: 18px; letter-spacing: -0.4px; font-weight: 700; }
 .brand-text span {
   background: var(--accent-grad);

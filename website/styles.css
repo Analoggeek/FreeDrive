@@ -78,7 +78,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .nav.scrolled { border-bottom-color: var(--border); background: rgba(6, 8, 15, 0.82); }
 .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 68px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; letter-spacing: -0.4px; }
-.brand img { filter: drop-shadow(0 6px 14px rgba(99, 102, 241, 0.5)); }
+.brand img { filter: drop-shadow(0 6px 16px rgba(124, 92, 255, 0.45)); }
 .brand em { font-style: normal; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .nav-links { display: flex; gap: 26px; font-size: 14px; color: var(--dim); }
 .nav-links a { transition: color 160ms var(--ease); }

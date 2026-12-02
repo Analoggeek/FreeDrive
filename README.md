@@ -25,10 +25,10 @@ It is a from-scratch rebuild of the idea behind
 [LocalDrive](https://github.com/RaveroCreates/LocalDrive) (one TeraBox mount), keeping what worked
 (WinFsp, a real drive letter, a one-file installer) and removing the ceiling.
 
-> **New in 1.1.0** — every drive shows the account signed in, sign-ins use a disposable browser
-> profile (pick any of your accounts), plus session analytics with sparklines, drag-to-reorder,
-> a tray icon, idle auto-unmount, cache expiry, low-bandwidth mode and four accent colours.
-> [Changelog](CHANGELOG.md) · [Release notes](docs/release-notes/v1.1.0.md)
+> **New in 1.1** — a new **F:** app icon, every drive shows the account signed in, sign-ins use a
+> disposable browser profile (pick any of your accounts), plus session analytics with sparklines,
+> drag-to-reorder, a tray icon, idle auto-unmount, cache expiry, low-bandwidth mode and four accents.
+> [Changelog](CHANGELOG.md) · [Release notes](docs/release-notes/v1.1.1.md)
 
 ```
 ┌──────────────── FreeDrive ────────────────┐
@@ -84,7 +84,7 @@ It is a from-scratch rebuild of the idea behind
 
 ## 🚀 Install
 
-1. Download **`FreeDrive-1.1.0-Setup-win-x64.exe`** from [Releases](https://github.com/Analoggeek/FreeDrive/releases/latest)
+1. Download **`FreeDrive-1.1.1-Setup-win-x64.exe`** from [Releases](https://github.com/Analoggeek/FreeDrive/releases/latest)
    (≈117 MB, self-contained).
 2. Run it. Windows may show *"unknown publisher"* — the build is not code-signed; the SHA-256 of the
    release asset is published next to it and every line of source is in this repository.
@@ -155,7 +155,7 @@ Requirements: Node.js 22.x (Linux, macOS or Windows). No C toolchain, no Wine, n
 npm install          # esbuild, pe-library(through resedit), sharp, jsdom for tests
 npm run vendor       # downloads vendor/win/node.exe + vendor/engine/rclone.exe from the npm registry
 npm run icons        # renders app/build/logo.svg → PNG + multi-resolution .ico
-npm run build        # → dist/FreeDrive-1.1.0-Setup-win-x64.exe  (+ .sha256)
+npm run build        # → dist/FreeDrive-1.1.1-Setup-win-x64.exe  (+ .sha256)
 ```
 
 `npm run build` bundles the main process with esbuild, compresses the rclone engine, emits a Node.js

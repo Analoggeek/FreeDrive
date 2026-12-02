@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.1 — the F: icon
+
+A brand pass: FreeDrive has a logo that says what it does.
+
+### Changed
+
+- **New app icon.** The generic purple squircle with an infinity mark is replaced by the **F:** drive
+  letter — the thing FreeDrive actually gives you — on a deep indigo tile with an aurora edge light,
+  cyan status dots and a soft drop shadow. It stays legible down to 16 px (Explorer, taskbar, tray).
+- The Windows executable's icon, the dashboard favicon and sidebar mark, the website logo, the
+  Open Graph share image and the README header now all come from one master file
+  (`app/build/logo.svg`) through `npm run icons`, so they can never drift apart again.
+- `scripts/make-icons.mjs` also renders the 1200×630 social card and copies the website assets, so a
+  single command refreshes every surface.
+- Nav and sidebar marks got a violet separation glow so the darker tile reads on dark backgrounds.
+
 ## 1.1.0 — accounts, analytics and an app that looks after itself
 
 A feature release that ports the best ideas from
