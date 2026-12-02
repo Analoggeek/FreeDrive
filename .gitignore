@@ -1,0 +1,14 @@
+# build artefacts
+dist/
+.build/
+vendor/
+node_modules/
+*.log
+
+# os noise
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# local release staging (built by `npm run build`)
+/release/
