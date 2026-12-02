@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+/**
+ * Headless checks for the marketing site.
+ *
+ * Loads the real index.html + site.js in jsdom and asserts the parts that are
+ * easy to break by hand: structure, links, unique ids, mobile drawer, reveal
+ * fallback, counters, and that the responsive/3D CSS is actually present.
+ *
+ *   node scripts/test-site.mjs
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { JSDOM, VirtualConsole } from 'jsdom';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+const js = fs.readFileSync(path.join(root, 'site.js'), 'utf8');
+
+let failures = 0;
+const check = (name, condition, extra = '') => {
+  console.log(`${condition ? '✓' : '✗'} ${name}${extra ? ` — ${extra}` : ''}`);
+  if (!condition) failures += 1;
+};
+
+/* ------------------------------------------------------------------ static */
+check('title present', /<title>FreeDrive — unlimited cloud drives for Windows<\/title>/.test(html));
+check('viewport meta is device-safe', /name="viewport"[^>]*width=device-width[^>]*viewport-fit=cover/.test(html));
+check('open graph image', /property="og:image" content="assets\/social\.png"/.test(html));
+check('structured data', /"@type": "SoftwareApplication"/.test(html));
+check('skip link for keyboard users', /class="skip" href="#features"/.test(html));
+
+/* CSS: breakpoints, 3D, accessibility switches */
+const breakpoints = ['1080px', '900px', '760px', '520px'];
+check('responsive breakpoints', breakpoints.every((bp) => css.includes(`max-width: ${bp}`)), breakpoints.join(' '));
+check('3D transforms used', (css.match(/preserve-3d|perspective:/g) || []).length >= 4);
+check('reduced-motion escape hatch', /@media \(prefers-reduced-motion: reduce\)/.test(css));
+check('touch/hover media query', /@media \(hover: none\)/.test(css));
+check('fluid type with clamp()', (css.match(/clamp\(/g) || []).length >= 15, `${(css.match(/clamp\(/g) || []).length} clamps`);
+check('no horizontal overflow guard', /overflow-x: clip/.test(css));
+check('print styles', /@media print/.test(css));
+
+/* ------------------------------------------------------------------- jsdom */
+const errors = [];
+const virtualConsole = new VirtualConsole();
+virtualConsole.on('jsdomError', (e) => errors.push(e.message));
+virtualConsole.on('error', (e) => errors.push(String(e)));
+
+const inline = html
+  .replace('<script src="site.js"></script>', `<script>${js}</script>`)
+  .replace('<link rel="stylesheet" href="styles.css" />', '');
+
+const dom = new JSDOM(inline, {
+  runScripts: 'dangerously',
+  url: 'https://freedrive.test/',
+  virtualConsole,
+  pretendToBeVisual: true,
+  beforeParse(window) {
+    window.matchMedia = (query) => ({
+      matches: false,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+    });
+  },
+});
+
+const { window } = dom;
+const doc = window.document;
+
+check('no script errors', errors.length === 0, errors.slice(0, 2).join(' | '));
+check('feature cards', doc.querySelectorAll('#features .card').length === 9, `${doc.querySelectorAll('#features .card').length}`);
+check('compare rows', doc.querySelectorAll('#compare .ct-row').length === 12, `${doc.querySelectorAll('#compare .ct-row').length}`);
+check('faq items', doc.querySelectorAll('#faq details').length === 6);
+check('hero 3D panels', doc.querySelectorAll('.scene .panel').length === 3);
+check('steps', doc.querySelectorAll('#how .step').length === 3);
+check('marquee duplicated for seamless loop', doc.querySelectorAll('.marquee-track span').length === 60, `${doc.querySelectorAll('.marquee-track span').length}`);
+
+// reveal fallback: without IntersectionObserver in jsdom everything must show
+const revealed = doc.querySelectorAll('.reveal.in').length;
+check('reveal fallback shows content', revealed === doc.querySelectorAll('.reveal').length, `${revealed} revealed`);
+
+// counters render their final value without IntersectionObserver
+const count = doc.querySelector('[data-count="74"]');
+check('counter fallback', count && count.textContent === '74', count && count.textContent);
+
+// mobile drawer behaviour
+const burger = doc.getElementById('burger');
+const drawer = doc.getElementById('drawer');
+burger.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+check('drawer opens', drawer.hidden === false && burger.getAttribute('aria-expanded') === 'true');
+drawer.querySelector('a').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+check('drawer closes on navigation', drawer.hidden === true && burger.getAttribute('aria-expanded') === 'false');
+window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
+check('escape keeps drawer closed', drawer.hidden === true);
+
+// accessibility basics
+const imgs = Array.from(doc.querySelectorAll('img'));
+check('every image has alt', imgs.every((img) => img.hasAttribute('alt')), `${imgs.length} images`);
+const ids = Array.from(doc.querySelectorAll('[id]')).map((el) => el.id);
+check('unique element ids', new Set(ids).size === ids.length);
+
+// links: internal files exist, anchors resolve, externals are safe
+const anchors = Array.from(doc.querySelectorAll('a[href]'));
+const external = anchors.filter((a) => /^https?:/.test(a.getAttribute('href')));
+check('external links open safely', external.every((a) => a.getAttribute('rel')?.includes('noreferrer')));
+const files = anchors
+  .map((a) => a.getAttribute('href'))
+  .filter((href) => !/^https?:|^#|^mailto:/.test(href));
+check('every local file exists', files.every((href) => fs.existsSync(path.join(root, href.split('#')[0]))), files.join(', '));
+const inPage = anchors
+  .map((a) => a.getAttribute('href'))
+  .filter((href) => href.startsWith('#') && href.length > 1);
+check('every in-page anchor resolves', inPage.every((href) => doc.getElementById(href.slice(1))), inPage.join(', '));
+
+// static assets referenced by the head
+const headRefs = ['assets/logo.svg', 'assets/social.png', 'assets/icon.png', 'styles.css', 'site.js'];
+check('head assets exist', headRefs.every((file) => fs.existsSync(path.join(root, file))), headRefs.join(', '));
+
+dom.window.close();
+
+console.log(failures ? `\n${failures} check(s) failed` : '\nAll site checks passed');
+process.exit(failures ? 1 : 0);

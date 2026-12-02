@@ -1,5 +1,48 @@
 # Changelog
 
+## 1.1.3 — a cinematic 3D site, built for every screen
+
+The marketing site was rebuilt from scratch: same words, completely new stage.
+
+### Added
+
+- **Cinematic stage layer:** drifting aurora blobs, a perspective grid floor that scrolls toward the
+  horizon, film grain, vignette and a top scroll-progress beam — all pure CSS, no images, no libraries.
+- **Real 3D hero:** a perspective scene with three drive cards floating at different depths, dashed
+  orbital rings, an elliptical light floor and two floating stat chips. The scene tilts with the
+  pointer (parallax on X/Y) and settles back when you leave it.
+- **3D tilt cards** for the nine feature tiles: pointer-following rotateX/rotateY plus a radial
+  spotlight that tracks the cursor. The engine-room code card tilts with them.
+- **Depth-aware motion:** staggered scroll reveals, count-up statistics, active-section nav
+  highlighting, marquee that pauses on hover.
+
+### Responsive & device-friendly
+
+- Fluid type and spacing everywhere (`clamp()`), breakpoints at 1080 / 900 / 760 / 720 / 520 px.
+- **Mobile drawer navigation** with an animated burger, `aria-expanded`/`aria-controls`, Escape to
+  close, scroll lock and auto-close on resize — and no exposed CTA row that could overflow a 380 px
+  screen.
+- The hero scene is re-staged per breakpoint (one card on phones, chips hidden, rings rescaled) so it
+  never pushes the page sideways; `overflow-x: clip` is a hard backstop.
+- The comparison table **reflows into stacked cards** under 760 px, using `data-label` so each value
+  still says whether it belongs to LocalDrive or FreeDrive.
+- 44 px minimum touch targets, `viewport-fit=cover` for notched phones, `100svh`-safe hero with a
+  `vh` fallback, and stacked layouts for stats, download metadata and footer.
+
+### Accessibility & performance
+
+- Full `prefers-reduced-motion` escape hatch: animations, reveals, tilt and parallax all switch off.
+- `@media (hover: none)` disables hover lift on touch screens; `@media print` renders a clean document.
+- Keyboard support: skip link, visible focus rings, Escape handling, native `<details>` FAQs.
+- No external fonts, no CDN, no JS framework — the whole page is three local files plus one SVG logo.
+- `<noscript>` fallback so content is never hidden when JavaScript is unavailable.
+- SEO/social: JSON-LD `SoftwareApplication`, Twitter card, OG image, `robots.txt` and `sitemap.xml`.
+
+### Tooling
+
+- New `scripts/test-site.mjs` — 30 headless checks (jsdom) covering structure, ids, links, alt text,
+  drawer behaviour, reveal/counter fallbacks and the presence of every responsive breakpoint.
+
 ## 1.1.2 — one tree, no `website/` folder
 
 ### Changed

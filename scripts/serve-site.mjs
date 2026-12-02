@@ -17,7 +17,15 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const portArg = process.argv.indexOf('--port');
 const PORT = portArg > -1 ? Number(process.argv[portArg + 1]) : 8080;
 
-const allowed = [/^\/index\.html$/, /^\/styles\.css$/, /^\/site\.js$/, /^\/assets\/[\w.-]+$/];
+const allowed = [
+  /^\/index\.html$/,
+  /^\/styles\.css$/,
+  /^\/site\.js$/,
+  /^\/robots\.txt$/,
+  /^\/sitemap\.xml$/,
+  /^\/manifest\.webmanifest$/,
+  /^\/assets\/[\w.-]+$/,
+];
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -26,6 +34,8 @@ const MIME = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
 const server = http.createServer((req, res) => {
