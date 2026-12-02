@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.2 — one tree, no `website/` folder
+
+### Changed
+
+- The marketing site moved from `website/` to the repository root: `index.html`, `styles.css`,
+  `site.js` and `assets/`. GitHub Pages can now publish it straight from `main` with no folder
+  configuration, and every path inside the site stays relative.
+- `npm run site` (`scripts/serve-site.mjs`) previews the site exactly like a static host — it serves
+  only the four site paths, never the application source or `.git`.
+- `npm run icons` writes the site logo, icon and Open Graph card to `assets/` at the root.
+- README and repository-layout docs updated for the new tree; a stray build scratch image was removed
+  from the root.
+
 ## 1.1.1 — the F: icon
 
 A brand pass: FreeDrive has a logo that says what it does.
@@ -90,7 +103,7 @@ The first public build of FreeDrive: unlimited cloud drives on Windows as real d
   Authenticode verification, elevation only for the driver.
 - **Local-only, token-guarded dashboard:** loopback binding, per-launch 192-bit token, host check,
   ACL-locked config, redacted logs.
-- **Website** (`website/`) and a headless UI test suite (`scripts/test-ui.mjs`).
+- **Website** (static, now at the repository root) and a headless UI test suite (`scripts/test-ui.mjs`).
 
 ### Notes
 

@@ -42,8 +42,8 @@ fs.copyFileSync(path.join(buildDir, 'logo.svg'), path.join(rendererDir, 'logo.sv
 fs.copyFileSync(path.join(buildDir, 'app-icon.png'), path.join(rendererDir, 'app-icon.png'));
 fs.copyFileSync(path.join(buildDir, 'icon.ico'), path.join(rendererDir, 'favicon.ico'));
 
-/* ---------------------------------------------- website assets + social card */
-const webDir = path.join(root, 'website', 'assets');
+/* ------------------------------------------- site assets (served from the root) */
+const webDir = path.join(root, 'assets');
 fs.mkdirSync(webDir, { recursive: true });
 fs.copyFileSync(path.join(buildDir, 'logo.svg'), path.join(webDir, 'logo.svg'));
 await sharp(svg, { density: 384 }).resize(256, 256).png().toFile(path.join(webDir, 'icon.png'));
