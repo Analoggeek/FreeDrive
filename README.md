@@ -1,21 +1,38 @@
 <div align="center">
 
-<img src="app/build/logo.svg" width="112" alt="FreeDrive" />
+<img src="app/build/logo.svg" width="112" alt="FreeDrive by Analoggeek" />
 
 # FreeDrive
 
 **Every cloud account, a real drive letter on Windows.**
 
+### by [Analoggeek](https://github.com/Analoggeek)
+
 One `Setup.exe`. No account, no subscription, no drive limit.
 
 [![Release](https://img.shields.io/github/v/release/Analoggeek/FreeDrive?color=6366f1&label=release)](https://github.com/Analoggeek/FreeDrive/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-22d3ee)](#install)
-[![License](https://img.shields.io/badge/license-MIT-8b5cf6)](LICENSE)
+[![License](https://img.shields.io/badge/license-proprietary-fbbf24)](LICENSE)
+[![Author](https://img.shields.io/badge/by-Analoggeek-8b5cf6)](https://github.com/Analoggeek)
 [![Providers](https://img.shields.io/badge/providers-33%20one--click%20%C2%B7%2074%20with%20extra%20pack-34d399)](#supported-providers)
 [![Runtime](https://img.shields.io/badge/runtime-Node%2022%20SEA-f472b6)](#how-it-works)
 
 [Download](#install) · [Features](#features) · [Providers](#supported-providers) · [Architecture](#how-it-works) · [Build](#build-from-source) · [FAQ](#faq)
 
+<!-- ─── SEO ─────────────────────────────────────────────────────────────── -->
+<p>
+  <b>FreeDrive</b> by <b>Analoggeek</b> — mount Google Drive, OneDrive, Dropbox, Box, TeraBox, Amazon S3,
+  Backblaze B2, Cloudflare R2, WebDAV, SFTP, SMB, pCloud, MEGA, Yandex Disk, Nextcloud, SharePoint,
+  Azure Blob, MinIO and 33 providers as real Windows drive letters. Unlimited mounts, live transfer
+  stats, WinFsp-backed, Windows 10 &amp; 11 x64, single 117 MB installer.
+</p>
+
+<p>
+  <img alt="keywords" src="https://img.shields.io/badge/keywords-cloud%20drive%20as%20drive%20letter%20%C2%B7%20rclone%20GUI%20%C2%B7%20WinFsp-0ea5e9" />
+  <img alt="windows" src="https://img.shields.io/badge/OS-Windows%2010%20%7C%2011%20x64-22d3ee" />
+  <img alt="status" src="https://img.shields.io/badge/status-active-34d399" />
+  <img alt="author" src="https://img.shields.io/badge/maintainer-Analoggeek-8b5cf6" />
+</p>
 </div>
 
 ---
@@ -71,7 +88,7 @@ worked (a real drive letter, WinFsp, a one-file installer) and removing the ceil
 | Tray operation | ✓ | **✓ with a health watchdog** |
 | Engine | fixed build | **bundled rclone + optional extra engines** |
 | Auto-mount at login | — | **per drive** |
-| Source | closed | **MIT** |
+| License | closed source | **proprietary · free to run, no forks** |
 
 ### The short version
 
@@ -331,7 +348,17 @@ backend and the service can change at any time.
 
 ## Credits and licence
 
-MIT licensed — see [LICENSE](LICENSE). Built on [rclone](https://rclone.org) (MIT),
+**FreeDrive is proprietary software © 2026 Analoggeek — all rights reserved.**
+
+You may download and run the official installer for personal, non-commercial use. You may **not**
+copy, modify, redistribute, fork, rebrand or build a replica of the app, its interface, its stylesheets
+or its logo. Full terms: [LICENSE](LICENSE). Commercial or internal company use needs written
+permission first.
+
+Earlier versions (≤ 1.1.5) were published under the MIT licence; from 1.2.0 onward that grant is
+withdrawn and this repository is proprietary.
+
+Third-party components keep their own licences. Built on [rclone](https://rclone.org) (MIT),
 [WinFsp](https://winfsp.dev) (GPLv3 with a FLOSS exception, installed separately),
 [Node.js](https://nodejs.org) (MIT) and [rclone-extra](https://github.com/gulp79/rclone-extra) (MIT).
 Full details in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

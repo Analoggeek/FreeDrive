@@ -1,21 +1,81 @@
-MIT License
+FreeDrive — Proprietary Software License
+========================================
 
-Copyright (c) 2026 FreeDrive contributors
+Copyright (c) 2026 Analoggeek. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+FreeDrive, including its source code, user interface, design system, artwork, logo,
+documentation and the compiled Windows installer (together, "the Software"), is the
+exclusive property of Analoggeek.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+This license replaces and supersedes any earlier MIT or other permissive license that
+may have appeared in this repository before version 1.2.0. From version 1.2.0 onward,
+no permissive rights are granted.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. NO LICENSE GRANTED
+   You are NOT granted any right to use, copy, reproduce, translate, modify, adapt,
+   merge, publish, distribute, sublicense, sell, rent, lease, host, mirror, or
+   create derivative works from the Software, in whole or in part, by any means or in
+   any medium. All rights not expressly granted here are reserved by Analoggeek.
+
+2. LIMITED PERMISSION TO RUN
+   You may download and run unmodified copies of the official, digitally distributed
+   Windows installer obtained from the official release channel
+   (https://github.com/Analoggeek/FreeDrive/releases) for your own personal,
+   non-commercial use, on devices you own or control. This is a permission to run,
+   nothing more. It does not grant any ownership of, or rights in, the Software.
+
+3. NO CLONING, FORKS OR REPLICAS
+   You may NOT create, distribute or publish any fork, port, clone, rebrand, "look-alike",
+   bundle, derivative or functional replica of the Software, and you may NOT reuse its
+   source code, its interface layouts, its stylesheets, its icons, or its logo in any
+   other project, whether or not the result is redistributed for free.
+
+4. NO REVERSE ENGINEERING
+   You may NOT decompile, disassemble, decrypt, extract, or otherwise attempt to derive
+   the source code of the compiled binaries, nor remove, obscure or alter any proprietary
+   notices, watermarks or branding.
+
+5. NAMES, LOGO AND TRADEMARKS
+   "FreeDrive", the FreeDrive logo, and "Analoggeek" are reserved names and marks of
+   Analoggeek. No right to use them, or any confusingly similar name or mark, is
+   granted. You may not use them to endorse, promote or name a third-party product.
+
+6. VIEWING FOR TRANSPARENCY ONLY
+   Where the source is made publicly visible, that visibility is provided solely so users
+   can verify what the Software does with their accounts and data. It is NOT a grant of
+   any of the rights withheld in sections 1, 3 and 4.
+
+7. THIRD-PARTY COMPONENTS
+   The Software bundles or downloads third-party open-source components (rclone, Node.js,
+   WinFsp, rclone-extra and others). Those components remain under their own licenses, as
+   listed in THIRD_PARTY_NOTICES.md. This license does not limit your rights under those
+   licenses with respect to those components themselves.
+
+8. FEEDBACK
+   If you send suggestions or bug reports, Analoggeek may use them without obligation
+   or compensation.
+
+9. TERMINATION
+   Any breach of this license terminates, automatically and immediately, every permission
+   granted in section 2. On termination you must stop using the Software and delete all
+   copies in your possession or control.
+
+10. NO WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+   INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+   PARTICULAR PURPOSE AND NON-INFRINGEMENT.
+
+11. LIMITATION OF LIABILITY
+   IN NO EVENT SHALL ANALOGGEEK BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+   WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+   CONNECTION WITH THE SOFTWARE OR THE USE OF THE SOFTWARE. YOU USE IT AT YOUR OWN RISK
+   AND ARE SOLELY RESPONSIBLE FOR COMPLIANCE WITH THE TERMS OF SERVICE OF ANY CLOUD
+   PROVIDER YOU CONNECT.
+
+12. LICENSING ENQUIRIES
+   For any use outside the limited permission in section 2 — including commercial use,
+   internal deployment at a company, integration, or redistribution — contact
+   Analoggeek for written permission first.
+
+SPDX-License-Identifier: LicenseRef-Proprietary
+https://github.com/Analoggeek/FreeDrive

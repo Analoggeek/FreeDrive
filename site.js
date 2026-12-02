@@ -10,6 +10,17 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 const motionOn = () => !reduceMotion.matches;
 
+/* ------------------------------------------------------------- marquee dup */
+/* the strip is written once in the HTML; duplicating it here gives the CSS
+   animation a seamless -50% loop without doubling the markup by hand. */
+for (const track of document.querySelectorAll('.marquee-track[data-dup]')) {
+  for (const el of Array.from(track.children)) {
+    const clone = el.cloneNode(true);
+    clone.setAttribute('aria-hidden', 'true');
+    track.appendChild(clone);
+  }
+}
+
 /* ------------------------------------------------------------------- nav */
 const nav = document.getElementById('nav');
 const progress = document.getElementById('progress-bar');
