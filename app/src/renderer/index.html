@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FreeDrive — your cloud, as real drives</title>
+<link rel="icon" href="favicon.ico" sizes="any" />
+<link rel="icon" type="image/svg+xml" href="logo.svg" />
+<link rel="stylesheet" href="styles.css" />
+<script>window.__FD_TOKEN__ = "__FD_TOKEN_VALUE__";</script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gradAurora" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8B5CF6" />
+      <stop offset="0.55" stop-color="#6366F1" />
+      <stop offset="1" stop-color="#22D3EE" />
+    </linearGradient>
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><path d="M4 13.5 12 4l8 9.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-drives" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="6" rx="2"/><rect x="3" y="13" width="18" height="6" rx="2"/><circle cx="7" cy="8" r="1"/><circle cx="7" cy="16" r="1"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 13h3.5l2.5-6 3.5 12 2.5-7 2 1H21"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M4.6 7.6l1.9 1.1M17.5 15.3l1.9 1.1M4.6 16.4l1.9-1.1M17.5 8.7l1.9-1.1"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7.5A1.5 1.5 0 0 1 19.5 10v7a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 17z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5h5v2M7 7l1 12h8l1-12"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.4v.2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.5 18h9.2a3.8 3.8 0 0 0 .4-7.6A5.6 5.6 0 0 0 6.4 11 3.6 3.6 0 0 0 7.5 18z"/></symbol>
+    <symbol id="i-photos" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-5 3 3.2L16 11l3 4"/></symbol>
+    <symbol id="i-bucket" viewBox="0 0 24 24"><path d="M4.5 6h15l-1.6 12.2a1.5 1.5 0 0 1-1.5 1.3H7.6a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M8 10v6M12 10v6M16 10v6"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6v6c0 4.2 2.9 7.2 7 8.5 4.1-1.3 7-4.3 7-8.5V6z"/><path d="m9.2 12 2 2 3.6-4"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.1 0 17M12 3.5c-2.6 2.4-2.6 14.1 0 17"/></symbol>
+    <symbol id="i-loader" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v5H5V6h5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 19h14"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 4v7M7.5 6.5a7 7 0 1 0 9 0"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.9L12 18.5l-1.8-5.8L4.5 10.8 10.2 9z"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8.5" cy="9" r="3.6"/><path d="m11 11.5 8 8M16 15l2-2M18.5 17.5l2-2"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14m0 0 5-5m-5 5-5-5"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m0 0 5 5m-5-5-5 5"/></symbol>
+  </defs>
+</svg>
+
+<div id="setup" class="setup hidden">
+  <div class="setup-card">
+    <div class="setup-logo"><img src="logo.svg" alt="FreeDrive" /><span class="setup-glow"></span></div>
+    <h1 class="setup-title">Installing FreeDrive</h1>
+    <p class="setup-label" id="setup-label">Preparing your drive engine…</p>
+    <div class="progress"><div class="progress-fill" id="setup-fill"></div></div>
+    <p class="setup-hint" id="setup-hint">One-time setup — this takes a few seconds.</p>
+  </div>
+</div>
+
+<div class="app-shell" id="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#/dashboard" aria-label="FreeDrive home">
+      <img class="brand-mark" src="logo.svg" alt="" />
+      <span class="brand-text">Free<span>Drive</span></span>
+    </a>
+    <nav class="nav" id="nav">
+      <button class="nav-item" data-route="dashboard"><svg><use href="#i-dashboard"/></svg><span>Dashboard</span></button>
+      <button class="nav-item" data-route="drives"><svg><use href="#i-drives"/></svg><span>Drives</span><em class="nav-badge" id="nav-drive-count">0</em></button>
+      <button class="nav-item" data-route="activity"><svg><use href="#i-activity"/></svg><span>Activity</span></button>
+      <button class="nav-item" data-route="settings"><svg><use href="#i-settings"/></svg><span>Settings</span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="engine-chip" id="engine-chip">
+        <span class="dot" id="engine-dot"></span>
+        <div><strong id="engine-name">Engine</strong><small id="engine-version">checking…</small></div>
+      </div>
+      <div class="sidebar-meta">
+        <span id="app-version">v1.0.0</span>
+        <button class="link" id="btn-refresh-state" title="Refresh"><svg><use href="#i-refresh"/></svg></button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="view-title">Dashboard</h1>
+        <p id="view-subtitle">Every cloud account, one Explorer window away.</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn ghost" id="btn-mount-all"><svg><use href="#i-play"/></svg>Mount all</button>
+        <button class="btn ghost" id="btn-unmount-all"><svg><use href="#i-stop"/></svg>Unmount all</button>
+        <button class="btn primary" id="btn-add-drive"><svg><use href="#i-plus"/></svg>Add drive</button>
+      </div>
+    </header>
+
+    <section class="view" id="view-dashboard">
+      <div class="banner hidden" id="banner-winfsp">
+        <div class="banner-icon"><svg><use href="#i-alert"/></svg></div>
+        <div class="banner-body">
+          <strong>The WinFsp driver is missing</strong>
+          <p>Windows needs WinFsp to show a cloud account as a real drive letter. FreeDrive downloads the official signed installer from winfsp.dev.</p>
+          <div class="banner-progress hidden" id="winfsp-progress"><div class="progress slim"><div class="progress-fill" id="winfsp-fill"></div></div><small id="winfsp-label"></small></div>
+        </div>
+        <button class="btn primary" id="btn-install-winfsp">Install driver</button>
+      </div>
+
+      <div class="stat-grid">
+        <article class="stat">
+          <span class="stat-label">Mounted now</span>
+          <strong class="stat-value"><span id="stat-mounted">0</span><small id="stat-total">/ 0 drives</small></strong>
+          <div class="stat-spark" id="spark-mounted"></div>
+        </article>
+        <article class="stat">
+          <span class="stat-label">Live throughput</span>
+          <strong class="stat-value"><span id="stat-speed">0 B/s</span></strong>
+          <div class="stat-flow"><span class="flow down"><svg><use href="#i-arrow-down"/></svg><span id="stat-read">0 B</span></span><span class="flow up"><svg><use href="#i-arrow-up"/></svg><span id="stat-write">0 B</span></span></div>
+        </article>
+        <article class="stat">
+          <span class="stat-label">Active transfers</span>
+          <strong class="stat-value"><span id="stat-transfers">0</span><small>files</small></strong>
+          <div class="stat-note" id="stat-transfer-note">Nothing moving right now</div>
+        </article>
+        <article class="stat">
+          <span class="stat-label">Local cache</span>
+          <strong class="stat-value"><span id="stat-cache">0 B</span></strong>
+          <div class="stat-note" id="stat-cache-note">Writes are staged, then uploaded</div>
+        </article>
+      </div>
+
+      <div class="section-head">
+        <h2>Your drives</h2>
+        <div class="section-tools">
+          <button class="chip" id="chip-all">All</button>
+          <button class="chip" id="chip-mounted">Mounted</button>
+          <button class="chip" id="chip-offline">Offline</button>
+        </div>
+      </div>
+
+      <div class="drive-grid" id="drive-grid"></div>
+
+      <div class="empty hidden" id="empty-state">
+        <div class="empty-art">
+          <svg viewBox="0 0 240 140" aria-hidden="true">
+            <defs><linearGradient id="emptyGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B5CF6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
+            <rect x="24" y="52" width="192" height="16" rx="8" fill="url(#emptyGrad)" opacity=".18"/>
+            <rect x="40" y="26" width="160" height="52" rx="16" fill="none" stroke="url(#emptyGrad)" stroke-width="2.5" opacity=".75"/>
+            <rect x="56" y="44" width="42" height="6" rx="3" fill="url(#emptyGrad)" opacity=".9"/>
+            <rect x="56" y="58" width="96" height="6" rx="3" fill="url(#emptyGrad)" opacity=".35"/>
+            <rect x="40" y="88" width="160" height="26" rx="9" fill="none" stroke="url(#emptyGrad)" stroke-width="2.5" opacity=".45"/>
+          </svg>
+        </div>
+        <h3>No drives yet</h3>
+        <p>Connect Google Drive, OneDrive, Dropbox, TeraBox, S3, a NAS — as many as you like. Each one gets its own letter in File Explorer.</p>
+        <button class="btn primary" id="btn-add-drive-empty"><svg><use href="#i-plus"/></svg>Add your first drive</button>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-drives">
+      <div class="table-card">
+        <table class="table">
+          <thead><tr><th>Drive</th><th>Mount</th><th>Status</th><th>Cache</th><th>Options</th><th></th></tr></thead>
+          <tbody id="drives-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-activity">
+      <div class="split">
+        <div class="panel">
+          <div class="panel-head"><h2>Live transfers</h2><span class="pill" id="activity-count">0</span></div>
+          <div class="transfer-list" id="transfer-list"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Event log</h2><button class="link" id="btn-clear-log">Clear</button></div>
+          <div class="log-list" id="log-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-settings">
+      <div class="settings-grid">
+        <div class="panel">
+          <div class="panel-head"><h2>Appearance</h2></div>
+          <div class="field-row">
+            <div class="field-label"><strong>Theme</strong><small>Match your Windows style</small></div>
+            <div class="segmented" id="theme-segmented">
+              <button data-theme-value="dark">Dark</button>
+              <button data-theme-value="light">Light</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Startup</h2></div>
+          <label class="toggle-row">
+            <div><strong>Start FreeDrive with Windows</strong><small>Keeps your drives available after a reboot</small></div>
+            <input type="checkbox" id="set-startup" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <div><strong>Mount drives on launch</strong><small>Reconnect drives marked “mount at startup”</small></div>
+            <input type="checkbox" id="set-mount-launch" class="switch" />
+          </label>
+          <label class="toggle-row">
+            <div><strong>Confirm before unmounting</strong><small>Ask before a drive disappears from Explorer</small></div>
+            <input type="checkbox" id="set-confirm" class="switch" />
+          </label>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Performance</h2></div>
+          <div class="field-row column">
+            <div class="field-label"><strong>Default cache size</strong><small>How much recently used data stays on disk per drive</small></div>
+            <div class="range-row">
+              <input type="range" min="1" max="500" step="1" id="set-cache" />
+              <output id="set-cache-out">20 GB</output>
+            </div>
+          </div>
+          <div class="field-row column">
+            <div class="field-label"><strong>Bandwidth limit</strong><small>Optional, e.g. <code>8M</code> or <code>off</code></small></div>
+            <input type="text" id="set-bwlimit" class="input" placeholder="off" />
+          </div>
+          <div class="field-row column">
+            <div class="field-label"><strong>Advanced engine flags</strong><small>Extra rclone flags applied to every mount</small></div>
+            <input type="text" id="set-flags" class="input" placeholder="--dir-cache-time 2m" />
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Engine</h2><span class="pill" id="engine-state">…</span></div>
+          <p class="muted">FreeDrive runs on rclone. The bundled engine supports 70+ providers. Install the <strong>Extra Engines pack</strong> to add TeraBox, SMB, PikPak, iCloud Drive, Filen and more.</p>
+          <div class="banner-progress hidden" id="engine-progress"><div class="progress slim"><div class="progress-fill" id="engine-fill"></div></div><small id="engine-label"></small></div>
+          <div class="row-actions">
+            <button class="btn primary" id="btn-extra-engine"><svg><use href="#i-download"/></svg>Install Extra Engines</button>
+            <button class="btn ghost" id="btn-open-config"><svg><use href="#i-folder"/></svg>Open config folder</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Maintenance</h2></div>
+          <div class="row-actions">
+            <button class="btn ghost" id="btn-reveal-install"><svg><use href="#i-folder"/></svg>Install folder</button>
+            <button class="btn ghost" id="btn-reveal-logs"><svg><use href="#i-folder"/></svg>Logs</button>
+            <button class="btn ghost" id="btn-restart"><svg><use href="#i-refresh"/></svg>Restart</button>
+            <button class="btn ghost" id="btn-quit"><svg><use href="#i-power"/></svg>Quit</button>
+            <button class="btn danger" id="btn-uninstall"><svg><use href="#i-trash"/></svg>Uninstall</button>
+          </div>
+        </div>
+
+        <div class="panel about">
+          <div class="panel-head"><h2>About</h2></div>
+          <p class="muted">FreeDrive v<span id="about-version">1.0.0</span> · unlimited drives · MIT licensed · powered by <a href="https://rclone.org" target="_blank" rel="noreferrer">rclone</a> and <a href="https://winfsp.dev" target="_blank" rel="noreferrer">WinFsp</a>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-root hidden" id="modal-root">
+  <div class="modal-backdrop" data-close="1"></div>
+  <div class="modal" role="dialog" aria-modal="true" id="modal">
+    <header class="modal-head">
+      <div>
+        <h2 id="modal-title">Add a drive</h2>
+        <p id="modal-subtitle">Pick a provider to connect</p>
+      </div>
+      <button class="icon-btn" data-close="1" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    </header>
+    <div class="steps" id="modal-steps">
+      <span class="step active" data-step="1">Provider</span>
+      <span class="step" data-step="2">Sign in</span>
+      <span class="step" data-step="3">Options</span>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <footer class="modal-foot" id="modal-foot"></footer>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>

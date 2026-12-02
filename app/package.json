@@ -1,0 +1,10 @@
+{
+  "name": "freedrive-app",
+  "productName": "FreeDrive",
+  "version": "1.0.0",
+  "description": "FreeDrive — mount unlimited cloud drives as real Windows drive letters.",
+  "main": "src/main/index.js",
+  "author": "FreeDrive",
+  "license": "MIT",
+  "private": true
+}

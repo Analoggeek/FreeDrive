@@ -1,0 +1,186 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const { paths } = require('./paths');
+const { run, launchDetached, log } = require('./util');
+const winsetup = require('./winsetup');
+
+const UI_FILES = ['index.html', 'styles.css', 'app.js', 'logo.svg', 'favicon.ico', 'app-icon.png'];
+
+function seaAvailable() {
+  try {
+    return require('node:sea').isSea();
+  } catch {
+    return false;
+  }
+}
+
+/** Read a build asset from the single-file executable (or from the repo in dev). */
+function readAsset(name) {
+  if (seaAvailable()) {
+    try {
+      const sea = require('node:sea');
+      const buffer = sea.getAsset(name);
+      return Buffer.from(buffer);
+    } catch (error) {
+      throw new Error(`Bundled asset ${name} is unavailable: ${error.message}`);
+    }
+  }
+  const devRoot = path.resolve(__dirname, '..', '..', '..');
+  const map = {
+    'engine/rclone.exe.gz': path.join(devRoot, 'vendor', 'engine', 'rclone.exe.gz'),
+    'engine/rclone.exe': path.join(devRoot, 'vendor', 'engine', 'rclone.exe'),
+    'meta/version.json': path.join(devRoot, 'app', 'build-info.json'),
+    'notice/THIRD_PARTY_NOTICES.md': path.join(devRoot, 'THIRD_PARTY_NOTICES.md'),
+  };
+  if (name.startsWith('ui/')) return fs.readFileSync(path.join(__dirname, '..', 'renderer', name.slice(3)));
+  const direct = map[name];
+  if (direct && fs.existsSync(direct)) return fs.readFileSync(direct);
+  throw new Error(`Asset ${name} is not available in dev mode.`);
+}
+
+function buildInfo() {
+  try {
+    return JSON.parse(readAsset('meta/version.json').toString('utf8'));
+  } catch {
+    return { version: require('../../package.json').version, build: 'dev' };
+  }
+}
+
+function installedInfo() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(paths.installDir, 'install.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function installedExe() {
+  return path.join(paths.installDir, 'FreeDrive.exe');
+}
+
+function isInstalled() {
+  const info = installedInfo();
+  if (!info) return false;
+  try {
+    return fs.existsSync(installedExe()) && fs.statSync(installedExe()).size > 1_000_000;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Unpack the app from the single-file setup executable.
+ * Runs on first launch and again after an update.
+ */
+async function install({ onProgress = () => {}, silent = false } = {}) {
+  const info = buildInfo();
+  onProgress({ phase: 'prepare', percent: 2, label: 'Preparing FreeDrive' });
+  fs.mkdirSync(paths.installDir, { recursive: true });
+  fs.mkdirSync(paths.engineDir, { recursive: true });
+
+  const uiDir = path.join(paths.installDir, 'ui');
+  fs.mkdirSync(uiDir, { recursive: true });
+  let step = 0;
+  for (const file of UI_FILES) {
+    step += 1;
+    onProgress({ phase: 'ui', percent: 5 + Math.round((step / UI_FILES.length) * 15), label: 'Installing interface' });
+    try {
+      fs.writeFileSync(path.join(uiDir, file), readAsset(`ui/${file}`));
+    } catch (error) {
+      if (file === 'favicon.ico' || file === 'app-icon.png') continue;
+      throw error;
+    }
+  }
+
+  onProgress({ phase: 'engine', percent: 22, label: 'Unpacking the storage engine' });
+  const engineTarget = path.join(paths.engineDir, 'rclone.exe');
+  let needsEngine = true;
+  try {
+    needsEngine = !fs.existsSync(engineTarget) || fs.statSync(engineTarget).size < 10_000_000;
+  } catch {
+    needsEngine = true;
+  }
+  if (needsEngine) {
+    let raw;
+    try {
+      raw = readAsset('engine/rclone.exe.gz');
+    } catch {
+      raw = readAsset('engine/rclone.exe');
+      fs.writeFileSync(engineTarget, raw);
+      raw = null;
+    }
+    if (raw) {
+      onProgress({ phase: 'engine', percent: 40, label: 'Unpacking the storage engine' });
+      const unpacked = zlib.gunzipSync(raw);
+      fs.writeFileSync(`${engineTarget}.tmp`, unpacked);
+      fs.renameSync(`${engineTarget}.tmp`, engineTarget);
+    }
+  }
+
+  onProgress({ phase: 'shortcuts', percent: 62, label: 'Creating shortcuts' });
+  // Copy ourselves to a stable location so shortcuts survive moving the setup file.
+  const self = process.execPath;
+  if (path.resolve(self) !== path.resolve(installedExe())) {
+    try {
+      fs.copyFileSync(self, installedExe());
+    } catch (error) {
+      log('install', `Could not copy the executable: ${error.message}`);
+    }
+  }
+
+  try {
+    fs.writeFileSync(
+      path.join(paths.installDir, 'install.json'),
+      JSON.stringify({ version: info.version, build: info.build, installedAt: new Date().toISOString() }, null, 2),
+    );
+    const notice = readAsset('notice/THIRD_PARTY_NOTICES.md');
+    fs.writeFileSync(path.join(paths.installDir, 'THIRD_PARTY_NOTICES.md'), notice);
+  } catch { /* notices are best effort */ }
+
+  onProgress({ phase: 'register', percent: 76, label: 'Registering with Windows' });
+  await winsetup.writeUninstallEntry(installedExe(), info.version);
+  if (!silent) await winsetup.createShortcuts(installedExe());
+
+  onProgress({ phase: 'done', percent: 100, label: 'FreeDrive is ready' });
+  log('install', `Installed FreeDrive ${info.version} to ${paths.installDir}`);
+  return { installDir: paths.installDir, version: info.version };
+}
+
+async function uninstall({ purge = false, silent = false } = {}) {
+  log('install', 'Uninstalling FreeDrive');
+  await winsetup.removeShortcuts();
+  await winsetup.removeUninstallEntry();
+  await winsetup.setStartWithWindows(false, installedExe());
+  const target = paths.installDir;
+  if (silent) {
+    await run('cmd.exe', ['/c', `timeout /t 2 >nul & rmdir /s /q "${target}"`], { timeout: 10000 });
+  } else {
+    // Remove what we can now; the exe file itself is still running.
+    for (const entry of ['ui', 'engine', 'install.json', 'THIRD_PARTY_NOTICES.md']) {
+      try {
+        fs.rmSync(path.join(target, entry), { recursive: true, force: true });
+      } catch { /* ignore */ }
+    }
+    launchDetached('cmd.exe', ['/c', `timeout /t 2 >nul & rmdir /s /q "${target}"`]);
+  }
+  if (purge) {
+    try {
+      fs.rmSync(paths.dataDir, { recursive: true, force: true });
+    } catch { /* ignore */ }
+  }
+  return true;
+}
+
+module.exports = {
+  readAsset,
+  buildInfo,
+  installedInfo,
+  installedExe,
+  isInstalled,
+  install,
+  uninstall,
+  UI_FILES,
+};

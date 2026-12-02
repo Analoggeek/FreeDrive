@@ -1,0 +1,177 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { paths, ensureRuntimeDirs } = require('./paths');
+const store = require('./store');
+const util = require('./util');
+const { sleep } = util;
+const log = store.log;
+
+const argv = process.argv.slice(2);
+const has = (flag) => argv.includes(flag);
+
+/* ------------------------------------------------------------------- helpers */
+
+function readRuntime() {
+  try {
+    return JSON.parse(fs.readFileSync(paths.runtimeFile, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function writeRuntime(data) {
+  try {
+    fs.mkdirSync(path.dirname(paths.runtimeFile), { recursive: true });
+    fs.writeFileSync(paths.runtimeFile, JSON.stringify(data, null, 2), 'utf8');
+  } catch { /* ignore */ }
+}
+
+function clearRuntime() {
+  try { fs.rmSync(paths.runtimeFile, { force: true }); } catch { /* ignore */ }
+}
+
+function processAlive(pid) {
+  if (!pid) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function existingInstance() {
+  const runtime = readRuntime();
+  if (!runtime || !runtime.port) return null;
+  if (!processAlive(runtime.pid)) return null;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1200);
+    const res = await fetch(`http://127.0.0.1:${runtime.port}/api/health`, {
+      headers: { 'x-fd-token': runtime.token || '' },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const body = await res.json();
+    return body && body.ok ? runtime : null;
+  } catch {
+    return null;
+  }
+}
+
+/* --------------------------------------------------------------------- modes */
+
+async function uninstallMode() {
+  ensureRuntimeDirs();
+  store.load();
+  store.openLog();
+  const mounts = require('./mounts');
+  const winsetup = require('./winsetup');
+  const installer = require('./installer');
+  try { await mounts.reapOrphans(); } catch { /* ignore */ }
+  try { await mounts.stopAll(); } catch { /* ignore */ }
+  await winsetup.setStartWithWindows(false, installer.installedExe());
+  await installer.uninstall({ purge: has('--purge') });
+  process.exit(0);
+}
+
+async function main() {
+  ensureRuntimeDirs();
+  store.load();
+  store.openLog();
+  log('app', `FreeDrive starting (${argv.join(' ') || 'no flags'})`);
+
+  if (has('--uninstall')) return uninstallMode();
+
+  const background = has('--background');
+
+  // A second launch should just bring the dashboard forward.
+  const running = await existingInstance();
+  if (running) {
+    const winsetup = require('./winsetup');
+    if (!background) winsetup.openAppWindow(`http://127.0.0.1:${running.port}/?t=${running.token}`);
+    process.exit(0);
+    return;
+  }
+
+  const installer = require('./installer');
+  const info = installer.buildInfo();
+  const needsInstall = paths.isWindows && (!installer.isInstalled() || installer.installedInfo()?.version !== info.version);
+
+  const token = util.randomToken(24);
+  const { startServer } = require('./server');
+  const { port } = await startServer({ token });
+  writeRuntime({ pid: process.pid, port, token, version: info.version, startedAt: new Date().toISOString() });
+
+  const url = `http://127.0.0.1:${port}/?t=${token}`;
+  const api = require('./api');
+  const winsetup = require('./winsetup');
+  const mounts = require('./mounts');
+
+  mounts.reapOrphans().catch(() => {});
+
+  if (!background) winsetup.openAppWindow(url);
+  log('app', `Dashboard served on http://127.0.0.1:${port}${needsInstall ? ' (setup mode)' : ''}`);
+
+  process.on('exit', clearRuntime);
+  process.on('SIGINT', () => {
+    mounts.stopAll().finally(() => process.exit(0));
+  });
+  process.on('SIGTERM', () => {
+    mounts.stopAll().finally(() => process.exit(0));
+  });
+
+  if (needsInstall) {
+    try {
+      api.setSetup({ active: true, percent: 4, label: 'Preparing FreeDrive', error: null });
+      const result = await installer.install({
+        onProgress: (progress) => api.setSetup({ active: true, percent: progress.percent, label: progress.label, error: null }),
+      });
+      api.setSetup({ active: true, percent: 100, label: 'FreeDrive is ready — opening the dashboard…', error: null });
+      log('app', 'Install complete — relaunching the installed copy');
+      await sleep(1400);
+      // Hand over to the installed copy so the shortcuts point at the real app.
+      const child = require('node:child_process').spawn(installer.installedExe(), background ? ['--background'] : [], {
+        detached: true,
+        stdio: 'ignore',
+      });
+      child.unref();
+      process.exit(0);
+      return;
+    } catch (error) {
+      api.setSetup({ active: true, percent: 100, label: 'Setup failed', error: error.message });
+      log('app', `Install failed: ${error.message}`);
+      return;
+    }
+  }
+
+  // Normal start: report the environment, then mount what the user asked for.
+  const winfsp = await api.winfspSafe();
+  log('app', `WinFsp: ${winfsp.installed ? `installed${winfsp.version ? ` (${winfsp.version})` : ''}` : 'missing'}`);
+  api.broadcast({ type: 'winfsp', status: winfsp });
+
+  const settings = store.settings();
+  if (settings.mountOnLaunch) {
+    const targets = store.drives().filter((d) => d.startOnLaunch && d.letter);
+    if (targets.length && (!paths.isWindows || winfsp.installed)) {
+      log('app', `Mounting ${targets.length} drive(s) at launch`);
+      for (const drive of targets) {
+        try {
+          await mounts.start(drive.id);
+        } catch (error) {
+          log('app', `Could not mount ${drive.name}: ${error.message}`);
+        }
+        await sleep(200);
+      }
+    }
+  }
+  api.broadcast({ type: 'state-dirty' });
+}
+
+main().catch((error) => {
+  log('app', `Fatal: ${error.stack || error.message}`);
+  process.exit(1);
+});

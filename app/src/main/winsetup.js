@@ -1,0 +1,323 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { paths } = require('./paths');
+const { run, powershell, launchDetached, psQuote } = require('./util');
+const { log } = require('./store');
+
+const WINFSP_VERSION = '2.2.26323';
+const WINFSP_URL = `https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-${WINFSP_VERSION}.msi`;
+const WINFSP_PUBLISHER = 'WinFsp';
+
+const BROWSER_CANDIDATES = [
+  path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+  path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+  path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+  path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+];
+
+function findBrowser() {
+  for (const candidate of BROWSER_CANDIDATES) {
+    try {
+      if (fs.existsSync(candidate)) return candidate;
+    } catch { /* ignore */ }
+  }
+  return null;
+}
+
+/** Open the FreeDrive dashboard as its own window (Edge/Chrome app mode). */
+function openAppWindow(url, { profile = 'app', size = '1440,940' } = {}) {
+  const browser = findBrowser();
+  if (!browser) {
+    // Last resort: the default browser in a normal tab.
+    return launchDetached('cmd.exe', ['/c', 'start', '', url]);
+  }
+  const userDataDir = path.join(paths.browserProfile, profile);
+  try {
+    fs.mkdirSync(userDataDir, { recursive: true });
+  } catch { /* ignore */ }
+  const args = [
+    `--app=${url}`,
+    `--window-size=${size}`,
+    `--user-data-dir=${userDataDir}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-features=Translate,MediaRouter',
+    '--disable-background-mode',
+  ];
+  return launchDetached(browser, args);
+}
+
+/**
+ * Launch the browser for a "sign in and hand me the session" flow.
+ * Remote debugging is enabled so FreeDrive can copy the resulting cookies.
+ */
+function openAuthWindow(url, port, { profile = 'auth', size = '1080,820' } = {}) {
+  const browser = findBrowser();
+  if (!browser) throw new Error('Microsoft Edge or Google Chrome is required for browser sign-in.');
+  const userDataDir = path.join(paths.browserProfile, profile);
+  fs.mkdirSync(userDataDir, { recursive: true });
+  const args = [
+    `--app=${url}`,
+    `--window-size=${size}`,
+    `--user-data-dir=${userDataDir}`,
+    `--remote-debugging-port=${port}`,
+    '--remote-allow-origins=*',
+    '--no-first-run',
+    '--no-default-browser-check',
+  ];
+  launchDetached(browser, args);
+  return browser;
+}
+
+/* --------------------------------------------------------------- drive letters */
+
+let lettersCache = { at: 0, value: null };
+let winfspCache = { at: 0, value: null };
+
+async function usedDriveLetters({ fresh = false } = {}) {
+  if (!paths.isWindows) return ['C'];
+  if (!fresh && lettersCache.value && Date.now() - lettersCache.at < 12_000) return lettersCache.value;
+  const res = await powershell("(Get-PSDrive -PSProvider FileSystem | Select-Object -ExpandProperty Name) -join ','", { timeout: 15000 });
+  const letters = res.stdout
+    .trim()
+    .split(',')
+    .map((l) => l.trim().toUpperCase())
+    .filter((l) => /^[A-Z]$/.test(l));
+  lettersCache = { at: Date.now(), value: letters };
+  return letters;
+}
+
+async function mountPointInUse(mountPoint) {
+  if (!mountPoint) return false;
+  if (/^[A-Za-z]:$/.test(mountPoint)) {
+    const used = await usedDriveLetters();
+    return used.includes(mountPoint[0].toUpperCase());
+  }
+  try {
+    return fs.existsSync(mountPoint) && fs.readdirSync(mountPoint).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** Preferred letters, in the order most people want them. */
+async function suggestLetters(count = 6) {
+  const used = new Set(await usedDriveLetters());
+  const preferred = ['F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'];
+  const free = preferred.filter((l) => !used.has(l));
+  const out = [];
+  for (let i = 0; i < count; i += 1) out.push(free[i] || '');
+  return { free, suggestions: out };
+}
+
+/* -------------------------------------------------------------------- WinFsp */
+
+async function winfspStatus({ fresh = false } = {}) {
+  if (!paths.isWindows) return { installed: false, version: null, source: 'unsupported' };
+  if (!fresh && winfspCache.value && Date.now() - winfspCache.at < 20_000) return winfspCache.value;
+  const res = await powershell(
+    [
+      "$paths = @('HKLM:\\SOFTWARE\\WOW6432Node\\WinFsp','HKLM:\\SOFTWARE\\WinFsp')",
+      '$found = $null',
+      'foreach ($p in $paths) { if (Test-Path $p) { $found = Get-ItemProperty $p; break } }',
+      'if ($found) { "REG|" + $found.InstallDir + "|" + $found.SxsVersion } else { "NONE" }',
+    ].join('; '),
+    { timeout: 20000 },
+  );
+  const text = res.stdout.trim();
+  if (text.startsWith('REG|')) {
+    const [, dir, version] = text.split('|');
+    winfspCache = { at: Date.now(), value: { installed: true, version: version || null, installDir: dir, source: 'registry' } };
+    return winfspCache.value;
+  }
+  for (const base of [process.env['ProgramFiles(x86)'], process.env.ProgramFiles]) {
+    if (!base) continue;
+    const dll = path.join(base, 'WinFsp', 'bin', 'winfsp-x64.dll');
+    if (fs.existsSync(dll)) {
+      winfspCache = { at: Date.now(), value: { installed: true, version: null, installDir: path.dirname(dll), source: 'filesystem' } };
+      return winfspCache.value;
+    }
+  }
+  winfspCache = { at: Date.now(), value: { installed: false, version: null, source: 'missing' } };
+  return winfspCache.value;
+}
+
+/** Download the official, signed WinFsp installer and let the user approve UAC. */
+async function installWinFsp(onProgress = () => {}) {
+  if (!paths.isWindows) throw new Error('WinFsp can only be installed on Windows.');
+  onProgress({ phase: 'download', percent: 0, label: 'Downloading WinFsp' });
+  const res = await fetch(WINFSP_URL, { headers: { 'user-agent': 'FreeDrive' } });
+  if (!res.ok || !res.body) throw new Error('Could not download WinFsp (network blocked?).');
+  const total = Number(res.headers.get('content-length') || 0);
+  const chunks = [];
+  let received = 0;
+  for await (const chunk of res.body) {
+    chunks.push(chunk);
+    received += chunk.length;
+    if (total) onProgress({ phase: 'download', percent: Math.round((received / total) * 100), label: 'Downloading WinFsp' });
+  }
+  const msi = path.join(paths.tempDir, `winfsp-${WINFSP_VERSION}.msi`);
+  fs.mkdirSync(path.dirname(msi), { recursive: true });
+  fs.writeFileSync(msi, Buffer.concat(chunks));
+
+  onProgress({ phase: 'verify', percent: 100, label: 'Verifying the signature' });
+  const check = await powershell(
+    `$s = Get-AuthenticodeSignature -LiteralPath ${psQuote(msi)}; "$($s.Status)|$($s.SignerCertificate.Subject)"`,
+    { timeout: 30000 },
+  );
+  const [status, subject] = check.stdout.trim().split('|');
+  if (status !== 'Valid' || !String(subject).includes(WINFSP_PUBLISHER)) {
+    throw new Error('The WinFsp installer signature could not be verified.');
+  }
+
+  onProgress({ phase: 'install', percent: 100, label: 'Approve the Windows prompt to install the driver' });
+  const result = await powershell(
+    [
+      `$p = Start-Process -FilePath msiexec.exe -ArgumentList '/i', ${psQuote(msi)}, '/qn', '/norestart' -Verb RunAs -Wait -PassThru`,
+      'if ($p) { $p.ExitCode } else { -1 }',
+    ].join('; '),
+    { timeout: 300000 },
+  );
+  const code = Number(result.stdout.trim() || -1);
+  if (![0, 3010].includes(code)) {
+    throw new Error(code === -1 ? 'The WinFsp installation was cancelled.' : `WinFsp setup failed (code ${code}).`);
+  }
+  try { fs.rmSync(msi, { force: true }); } catch { /* ignore */ }
+  log('winfsp', 'WinFsp installed');
+  winfspCache = { at: 0, value: null };
+  return winfspStatus({ fresh: true });
+}
+
+/* ---------------------------------------------------------- shell integration */
+
+async function openInExplorer(target) {
+  if (!target) return false;
+  return launchDetached('explorer.exe', [target]);
+}
+
+function shortcutScript(shortcutPath, target, args = '', icon = '', workdir = '') {
+  return [
+    '$ws = New-Object -ComObject WScript.Shell',
+    `$sc = $ws.CreateShortcut(${psQuote(shortcutPath)})`,
+    `$sc.TargetPath = ${psQuote(target)}`,
+    `$sc.Arguments = ${psQuote(args)}`,
+    `$sc.WorkingDirectory = ${psQuote(workdir || path.dirname(target))}`,
+    `$sc.IconLocation = ${psQuote(icon || target)}`,
+    "$sc.Description = 'FreeDrive — unlimited cloud drives'",
+    '$sc.Save()',
+  ].join('; ');
+}
+
+async function desktopPath() {
+  const res = await powershell("[Environment]::GetFolderPath('Desktop')", { timeout: 15000 });
+  return res.stdout.trim() || path.join(process.env.USERPROFILE || '', 'Desktop');
+}
+
+async function startMenuPath() {
+  const res = await powershell(
+    "Join-Path ([Environment]::GetFolderPath('Programs')) 'FreeDrive'",
+    { timeout: 15000 },
+  );
+  return res.stdout.trim();
+}
+
+async function startupPath() {
+  const res = await powershell("[Environment]::GetFolderPath('Startup')", { timeout: 15000 });
+  return res.stdout.trim();
+}
+
+async function createShortcuts(exePath) {
+  if (!paths.isWindows) return;
+  const desktop = await desktopPath();
+  const startMenu = await startMenuPath();
+  if (startMenu) {
+    await powershell(`New-Item -ItemType Directory -Force -Path ${psQuote(startMenu)} | Out-Null`, { timeout: 15000 });
+    await powershell(shortcutScript(path.join(startMenu, 'FreeDrive.lnk'), exePath), { timeout: 20000 });
+  }
+  if (desktop) {
+    await powershell(shortcutScript(path.join(desktop, 'FreeDrive.lnk'), exePath), { timeout: 20000 });
+  }
+}
+
+async function removeShortcuts() {
+  if (!paths.isWindows) return;
+  const desktop = await desktopPath();
+  const startMenu = await startMenuPath();
+  const targets = [path.join(desktop, 'FreeDrive.lnk')];
+  if (startMenu) targets.push(startMenu);
+  for (const target of targets) {
+    try {
+      await powershell(`Remove-Item -LiteralPath ${psQuote(target)} -Recurse -Force -ErrorAction SilentlyContinue`, { timeout: 15000 });
+    } catch { /* ignore */ }
+  }
+}
+
+async function setStartWithWindows(enabled, exePath) {
+  if (!paths.isWindows) return false;
+  const startup = await startupPath();
+  if (!startup) return false;
+  const link = path.join(startup, 'FreeDrive.lnk');
+  if (enabled) {
+    await powershell(shortcutScript(link, exePath, '--background'), { timeout: 20000 });
+  } else {
+    await powershell(`Remove-Item -LiteralPath ${psQuote(link)} -Force -ErrorAction SilentlyContinue`, { timeout: 15000 });
+  }
+  return true;
+}
+
+async function writeUninstallEntry(exePath, version) {
+  if (!paths.isWindows) return;
+  const script = [
+    `$k = ${psQuote(`HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FreeDrive`)}`,
+    'New-Item -Path $k -Force | Out-Null',
+    `New-ItemProperty -Path $k -Name DisplayName -Value 'FreeDrive' -PropertyType String -Force | Out-Null`,
+    `New-ItemProperty -Path $k -Name DisplayVersion -Value ${psQuote(version)} -PropertyType String -Force | Out-Null`,
+    `New-ItemProperty -Path $k -Name Publisher -Value 'FreeDrive' -PropertyType String -Force | Out-Null`,
+    `New-ItemProperty -Path $k -Name InstallLocation -Value ${psQuote(paths.installDir)} -PropertyType String -Force | Out-Null`,
+    `New-ItemProperty -Path $k -Name DisplayIcon -Value ${psQuote(`${exePath},0`)} -PropertyType String -Force | Out-Null`,
+    `New-ItemProperty -Path $k -Name UninstallString -Value ${psQuote(`"${exePath}" --uninstall`)} -PropertyType String -Force | Out-Null`,
+    `New-ItemProperty -Path $k -Name NoModify -Value 1 -PropertyType DWord -Force | Out-Null`,
+    `New-ItemProperty -Path $k -Name NoRepair -Value 1 -PropertyType DWord -Force | Out-Null`,
+    `New-ItemProperty -Path $k -Name EstimatedSize -Value 260000 -PropertyType DWord -Force | Out-Null`,
+  ].join('; ');
+  await powershell(script, { timeout: 25000 });
+}
+
+async function removeUninstallEntry() {
+  if (!paths.isWindows) return;
+  await powershell(
+    "Remove-Item -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FreeDrive' -Recurse -Force -ErrorAction SilentlyContinue",
+    { timeout: 15000 },
+  );
+}
+
+/** Creates the per-user ACLs that keep the rclone config readable only by this user. */
+async function lockDownFile(file) {
+  if (!paths.isWindows || !fs.existsSync(file)) return;
+  const user = process.env.USERNAME;
+  if (!user) return;
+  await run('icacls.exe', [file, '/inheritance:r', '/grant:r', `${user}:F`], { timeout: 15000 });
+}
+
+module.exports = {
+  findBrowser,
+  openAppWindow,
+  openAuthWindow,
+  usedDriveLetters,
+  mountPointInUse,
+  suggestLetters,
+  winfspStatus,
+  installWinFsp,
+  openInExplorer,
+  createShortcuts,
+  removeShortcuts,
+  setStartWithWindows,
+  writeUninstallEntry,
+  removeUninstallEntry,
+  lockDownFile,
+  desktopPath,
+  startMenuPath,
+  WINFSP_URL,
+};

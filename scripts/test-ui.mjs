@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+/**
+ * Headless UI smoke test: loads the real dashboard against the preview backend
+ * inside jsdom and asserts that it renders, navigates and opens the wizard.
+ *
+ *   node scripts/demo.mjs &      # or: node scripts/test-ui.mjs  (spawns its own)
+ *   node scripts/test-ui.mjs
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { JSDOM, VirtualConsole } from 'jsdom';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PORT = 8123;
+const base = `http://127.0.0.1:${PORT}/`;
+const demo = spawn(process.execPath, [path.join(root, 'scripts', 'demo.mjs'), '--port', String(PORT)], { stdio: 'ignore' });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let failures = 0;
+const check = (name, condition, extra = '') => {
+  console.log(`${condition ? '✓' : '✗'} ${name}${extra ? ` — ${extra}` : ''}`);
+  if (!condition) failures += 1;
+};
+
+try {
+  await sleep(900);
+  const html = fs.readFileSync(path.join(root, 'app', 'src', 'renderer', 'index.html'), 'utf8').replaceAll('__FD_TOKEN_VALUE__', 'demo');
+  const errors = [];
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.on('jsdomError', (e) => errors.push(e.message));
+  virtualConsole.on('error', (e) => errors.push(String(e)));
+
+  const dom = new JSDOM(html, {
+    runScripts: 'dangerously',
+    resources: 'usable',
+    url: base,
+    virtualConsole,
+    pretendToBeVisual: true,
+    beforeParse(window) {
+      window.fetch = (input, init) => fetch(new URL(String(input), base), init);
+      window.EventSource = class {
+        constructor() { this.onmessage = null; this.onerror = null; setTimeout(() => this.onerror && this.onerror(), 5000); }
+        close() {}
+      };
+      window.Element.prototype.scrollIntoView = () => {};
+    },
+  });
+
+  const { window } = dom;
+  window.addEventListener('error', (e) => errors.push(e.message));
+  // app.js is loaded as a <script src>; make sure it executed.
+  await sleep(1600);
+
+  const doc = window.document;
+  check('no script errors', errors.length === 0, errors.slice(0, 2).join(' | '));
+  check('dashboard rendered', doc.querySelectorAll('.drive-card').length === 5, `${doc.querySelectorAll('.drive-card').length} cards`);
+  check('mounted count', doc.querySelector('#stat-mounted').textContent === '3', doc.querySelector('#stat-mounted').textContent);
+  check('engine chip bound', doc.querySelector('#engine-version').textContent.includes('rclone'));
+  check('provider count in nav', doc.querySelector('#nav-drive-count').textContent === '5');
+  check('activity log rendered', doc.querySelectorAll('.log-row').length > 0, `${doc.querySelectorAll('.log-row').length} rows`);
+
+  // Navigation
+  doc.querySelector('[data-route="drives"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  await sleep(60);
+  check('drives view visible', !doc.querySelector('#view-drives').classList.contains('hidden'));
+  check('drives table rows', doc.querySelectorAll('#drives-tbody tr').length === 5);
+
+  doc.querySelector('[data-route="settings"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  await sleep(60);
+  check('settings view visible', !doc.querySelector('#view-settings').classList.contains('hidden'));
+  check('settings controls bound', doc.querySelector('#set-startup').checked === true);
+
+  // Add-drive wizard
+  doc.querySelector('#btn-add-drive').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  await sleep(80);
+  check('wizard opened', !doc.querySelector('#modal-root').classList.contains('hidden'));
+  check('provider grid rendered', doc.querySelectorAll('.provider-card').length === 33, `${doc.querySelectorAll('.provider-card').length} providers`);
+
+  doc.querySelector('[data-provider="gdrive"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  await sleep(80);
+  doc.querySelector('[data-wizard="next"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  await sleep(80);
+  check('wizard step 2 form', doc.querySelectorAll('.form-grid .field').length > 0);
+
+  // Explore drive settings modal
+  doc.querySelector('#modal-root .icon-btn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  await sleep(60);
+  doc.querySelector('[data-action="edit"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  await sleep(80);
+  check('drive settings modal', !!doc.querySelector('[data-edit="letter"]'));
+
+  dom.window.close();
+} catch (error) {
+  console.error('FAILED:', error);
+  failures += 1;
+} finally {
+  demo.kill();
+}
+
+console.log(failures ? `\n${failures} check(s) failed` : '\nAll UI checks passed');
+process.exit(failures ? 1 : 0);
