@@ -108,7 +108,7 @@ worked (a real drive letter, WinFsp, a one-file installer) and removing the ceil
 
 ## Install
 
-1. Download **`FreeDrive-1.1.2-Setup-win-x64.exe`** (~117 MB, self-contained) from
+1. Download **`FreeDrive-1.2.2-Setup-win-x64.exe`** (~117 MB, self-contained) from
    [Releases](https://github.com/Analoggeek/FreeDrive/releases/latest).
 2. Run it. Windows may warn that the publisher is unknown — the build is not code-signed. Compare the
    SHA-256 published with the release against your download, or
@@ -268,7 +268,7 @@ with sanitised log lines.
 npm install        # esbuild, resedit/pe-library, sharp, jsdom (tests)
 npm run vendor     # fetch vendor/win/node.exe + vendor/engine/rclone.exe from the npm registry
 npm run icons      # render app/build/logo.svg → PNGs, .ico, site assets, social card
-npm run build      # → dist/FreeDrive-1.1.2-Setup-win-x64.exe (+ .sha256)
+npm run build      # → dist/FreeDrive-1.2.2-Setup-win-x64.exe (+ .sha256)
 ```
 
 | Command | Purpose |
@@ -300,9 +300,34 @@ docs/                 release notes, Hindi quick start
 
 ## Troubleshooting
 
+### "This app can't run on your PC" when the installer starts
+
+This dialog appears **before** any FreeDrive code runs, so it is never an app bug — it is Windows
+refusing the image. Check these in order:
+
+1. **Are you on 1.2.2 or newer?** Builds 1.0.0–1.2.1 wrote an out-of-order PE section table
+   (`.rsrc` before `.reloc`), which the Windows loader rejects outright. That was the bug; 1.2.2
+   rebuilds the table sorted by RVA and the build now fails if the layout is ever wrong again.
+   Delete the old file and download 1.2.2+.
+2. **Is the download complete?** 117 MB truncates easily.
+   ```powershell
+   (Get-Item .\FreeDrive-1.2.2-Setup-win-x64.exe).Length
+   certutil -hashfile .\FreeDrive-1.2.2-Setup-win-x64.exe SHA256
+   ```
+   Expected size **117,498,880 bytes**, SHA-256
+   `3170666452e435f65b8c3e724ecf41a6336e01f5c1427fcaf0593ccd52003e22`.
+3. **Is Windows 64-bit?** FreeDrive is x64 only — Node.js 22 has no 32-bit Windows build.
+   ```powershell
+   systeminfo | findstr /C:"System Type"
+   ```
+   It must say `x64-based PC` (ARM64 runs it under emulation).
+4. **Is it SmartScreen rather than this error?** "Windows protected your PC" is expected for an
+   unsigned build — *More info → Run anyway*.
+
 | Symptom | Likely cause and fix |
 |---|---|
 | SmartScreen: "Unknown publisher" | Expected — the build is not code-signed. Verify the SHA-256, then *More info → Run anyway* |
+| "This app can't run on your PC" | Old build, truncated download, or 32-bit Windows — see above |
 | Banner: "WinFsp is not installed" | Click **Install driver** and approve the UAC prompt once |
 | "Drive G: is already used" | Pick another letter in the drive's settings, or unmount whatever holds `G:` |
 | Drive mounts but Explorer shows it empty | Check the drive's log in *Activity → Log*; usually an expired sign-in |

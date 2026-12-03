@@ -268,10 +268,6 @@ export function injectSeaBlob(exePath, blob, { resourceName = 'NODE_SEA_BLOB', r
   image.writeUInt32LE(newRawPointer, target.offset + 20); // PointerToRawData
   image.write('.rsrc\0\0\0', target.offset, 8, 'latin1');
 
-  // SizeOfImage covers the new section; checksum is optional for images.
-  image.writeUInt32LE(align(newRva + needed, headers.sectionAlignment), headers.optionalOffset + 56);
-  image.writeUInt32LE(0, headers.checksumOffset);
-
   // Resource data directory → new section.
   image.writeUInt32LE(newRva, headers.dataDirectoriesOffset + 2 * 8);
   image.writeUInt32LE(needed, headers.dataDirectoriesOffset + 2 * 8 + 4);
@@ -279,8 +275,79 @@ export function injectSeaBlob(exePath, blob, { resourceName = 'NODE_SEA_BLOB', r
   image.writeUInt32LE(0, headers.dataDirectoriesOffset + 4 * 8);
   image.writeUInt32LE(0, headers.dataDirectoriesOffset + 4 * 8 + 4);
 
+  /* Rebuilding the section table.
+     `.rsrc` now lives after every other section, but its header record still sat
+     at its old position in the table — leaving the table out of VirtualAddress
+     order. The Windows loader rejects that layout ("This app can't run on your
+     PC" / STATUS_INVALID_IMAGE_FORMAT), which is exactly what 1.0.0–1.2.1 did. */
+  const records = headers.sections.map((s) => Buffer.from(image.subarray(s.offset, s.offset + 40)));
+  const va = (record) => record.readUInt32LE(12);
+  const span = (record) => va(record) + Math.max(record.readUInt32LE(8), record.readUInt32LE(16));
+
+  const sizeOfImage = align(Math.max(...records.map(span)), headers.sectionAlignment);
+  image.writeUInt32LE(sizeOfImage, headers.optionalOffset + 56);
+
+  records.sort((a, b) => va(a) - va(b));
+  records.forEach((record, index) => record.copy(image, headers.sectionTableOffset + index * 40));
+
+  // A real checksum, so tools that do look at it are not lied to.
+  image.writeUInt32LE(0, headers.checksumOffset);
+  image.writeUInt32LE(computeChecksum(image, headers.checksumOffset), headers.checksumOffset);
+
   fs.writeFileSync(exePath, image);
-  return { rva: newRva, size: needed, virtualSize: align(newRva + needed, headers.sectionAlignment) };
+  return { rva: newRva, size: needed, virtualSize: sizeOfImage };
+}
+
+/** Classic PE checksum: 16-bit sum with carry folding, plus the file length. */
+function computeChecksum(buffer, checksumOffset) {
+  let sum = 0;
+  for (let i = 0; i < buffer.length; i += 2) {
+    if (i === checksumOffset || i === checksumOffset + 2) continue;
+    // the field itself counts as zero, exactly like the documented algorithm
+    sum += i + 1 < buffer.length ? buffer.readUInt16LE(i) : buffer[i];
+  }
+  while (sum > 0xffff) sum = (sum & 0xffff) + Math.floor(sum / 0x10000);
+  return (sum + buffer.length) >>> 0;
+}
+
+/**
+ * Loader-level sanity check. Every rule here is one Windows actually enforces:
+ * a section table sorted by RVA, no raw-data overlaps, a SizeOfImage that covers
+ * the image, and an entry point that lands inside a section.
+ */
+export function verifyPeLayout(exePath) {
+  const buffer = fs.readFileSync(exePath);
+  const headers = readHeaders(buffer);
+  const problems = [];
+  const text = (n) => `0x${n.toString(16)}`;
+
+  for (let i = 1; i < headers.sections.length; i += 1) {
+    if (headers.sections[i].virtualAddress < headers.sections[i - 1].virtualAddress) {
+      problems.push(`section table not sorted by VirtualAddress (.${headers.sections[i].name} at ${text(headers.sections[i].virtualAddress)})`);
+    }
+  }
+
+  const byRaw = [...headers.sections].sort((a, b) => a.pointerToRawData - b.pointerToRawData);
+  for (let i = 1; i < byRaw.length; i += 1) {
+    const prev = byRaw[i - 1];
+    if (prev.pointerToRawData + prev.sizeOfRawData > byRaw[i].pointerToRawData) {
+      problems.push(`raw data overlap: .${prev.name} and .${byRaw[i].name}`);
+    }
+  }
+
+  const end = Math.max(...headers.sections.map((s) => s.virtualAddress + Math.max(s.virtualSize, s.sizeOfRawData)));
+  const expected = align(end, headers.sectionAlignment);
+  if (expected !== headers.sizeOfImage) {
+    problems.push(`SizeOfImage ${text(headers.sizeOfImage)} should be ${text(expected)}`);
+  }
+
+  const entryPoint = buffer.readUInt32LE(headers.optionalOffset + 16);
+  const inside = headers.sections.some(
+    (s) => entryPoint >= s.virtualAddress && entryPoint < s.virtualAddress + Math.max(s.virtualSize, s.sizeOfRawData),
+  );
+  if (!inside) problems.push(`entry point ${text(entryPoint)} is outside every section`);
+
+  return { ok: problems.length === 0, problems, sections: headers.sections.map((s) => s.name) };
 }
 
 /**

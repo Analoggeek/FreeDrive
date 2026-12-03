@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import * as ResEdit from 'resedit';
-import { injectSeaBlob, verifySeaResource, setSeaFuse, verifySeaFuse } from './pe-sea.mjs';
+import { injectSeaBlob, verifySeaResource, setSeaFuse, verifySeaFuse, verifyPeLayout } from './pe-sea.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const appDir = path.join(root, 'app');
@@ -169,10 +169,10 @@ vi.setProductVersion(Number(version.split('.')[0]), Number(version.split('.')[1]
 vi.setStringValues(
   { lang: 1033, codepage: 1200 },
   {
-    ProductName: 'FreeDrive',
+    ProductName: 'FreeDrive by Analoggeek',
     FileDescription: 'FreeDrive — unlimited cloud drives for Windows',
-    CompanyName: 'FreeDrive',
-    LegalCopyright: 'MIT licensed. Bundles rclone (MIT). WinFsp (GPLv3 + FLOSS exception) is installed separately.',
+    CompanyName: 'Analoggeek',
+    LegalCopyright: '© 2026 Analoggeek. Proprietary software — all rights reserved. Bundles rclone (MIT); WinFsp (GPLv3 + FLOSS exception) is installed separately.',
     OriginalFilename: 'FreeDrive.exe',
     InternalName: 'FreeDrive',
     ProductVersion: version,
@@ -197,7 +197,10 @@ log(fuse.already ? 'sentinel fuse already set' : 'sentinel fuse flipped → runt
 step('Verifying');
 const final = fs.readFileSync(exePath);
 const resource = verifySeaResource(exePath);
+const layout = verifyPeLayout(exePath);
+if (!layout.ok) for (const problem of layout.problems) console.error(`   ! ${problem}`);
 const checks = {
+  'PE section table is loadable': layout.ok,
   'SEA payload resource': resource.ok && resource.size === fs.statSync(seaConfig.output).size,
   'icons preserved': resource.count >= 10,
   'GUI subsystem': (() => {
