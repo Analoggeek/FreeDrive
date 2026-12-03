@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.2.2 — the installer actually loads on Windows
+
+**This release fixes a bug that made every installer from 1.0.0 to 1.2.1 unlaunchable on Windows**
+("This app can't run on your PC").
+
+### Root cause
+`scripts/pe-sea.mjs` moved the rebuilt `.rsrc` section to the end of the image but left its header
+record in its original table slot, so the section table was **not sorted by VirtualAddress**
+(`.rsrc` at `0x55b2000` listed before `.reloc` at `0x5588000`). The PE specification requires the
+table sorted by RVA and the Windows loader rejects the image before any code runs. LIEF flagged the
+same layout as *"Overlap detected in padding area"*.
+
+### Fixed
+- Section records are now sorted by RVA after injection, `SizeOfImage` is recomputed from the final
+  table, and a real PE checksum is written (it used to be `0`).
+- New `verifyPeLayout()` runs inside `npm run build` and fails the build on: unsorted section table,
+  raw-data overlap, wrong `SizeOfImage`, or an entry point outside every section.
+- Version resource now says **Analoggeek / FreeDrive by Analoggeek / proprietary**, not "MIT licensed".
+
+### Docs and site
+- Site: an install-help block that names the four real causes, with the exact PowerShell checks.
+- `docs/troubleshooting-install.md` and a README section explaining the PE bug, expected size and hash.
+- Version bumps to 1.2.2 everywhere.
+
 ## 1.2.1 — supplied artwork as the real mark, smaller download button
 
 ### Logo

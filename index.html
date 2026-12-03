@@ -74,7 +74,7 @@
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Cloud storage drive mapper",
       "operatingSystem": "Windows 10, Windows 11",
-      "softwareVersion": "1.2.1",
+      "softwareVersion": "1.2.2",
       "fileFormat": "application/vnd.microsoft.portable-executable",
       "fileSize": "117MB",
       "license": "https://github.com/Analoggeek/FreeDrive/blob/main/LICENSE",
@@ -528,7 +528,7 @@
         <div class="download-glow" aria-hidden="true"></div>
 
         <div class="download-copy">
-          <span class="badge"><span class="dot"></span>Version 1.2.1 · signed? no — verify the hash below</span>
+          <span class="badge"><span class="dot"></span>Version 1.2.2 · signed? no — verify the hash below</span>
           <h2>Put your cloud on a drive letter<br /><span class="grad">in about two minutes.</span></h2>
           <p>Windows 10 &amp; 11, 64-bit. Installs per-user, no admin prompt, uninstalls cleanly. WinFsp is fetched on the first mount.</p>
 
@@ -537,16 +537,16 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11m0 0 4.2-4.2M12 14.5 7.8 10.3"/><path d="M4.5 16.5v2.2a1.8 1.8 0 0 0 1.8 1.8h11.4a1.8 1.8 0 0 0 1.8-1.8v-2.2"/></svg>
               Download for Windows
             </a>
-            <button class="btn ghost" id="copy-sha" type="button" data-sha="449c1bbed878925ab00705031cf2f4c3a4a03d9c8eab6b051fe982f3a7aa2397">
+            <button class="btn ghost" id="copy-sha" type="button" data-sha="3170666452e435f65b8c3e724ecf41a6336e01f5c1427fcaf0593ccd52003e22">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4H5.5A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15"/></svg>
               Copy SHA-256
             </button>
           </div>
-          <p class="dl-file"><b>FreeDrive-1.2.1-Setup-win-x64.exe</b> · 117 MB · Windows 10 / 11 x64</p>
+          <p class="dl-file"><b>FreeDrive-1.2.2-Setup-win-x64.exe</b> · 117 MB · Windows 10 / 11 x64</p>
 
           <dl class="dl-meta">
             <div><dt>Size</dt><dd>117 MB</dd></div>
-            <div><dt>Version</dt><dd>1.2.1</dd></div>
+            <div><dt>Version</dt><dd>1.2.2</dd></div>
             <div><dt>Platform</dt><dd>Windows x64</dd></div>
             <div><dt>License</dt><dd>Proprietary</dd></div>
             <div><dt>Author</dt><dd>Analoggeek</dd></div>
@@ -556,7 +556,7 @@
         <aside class="download-aside">
           <div class="sha-card">
             <span class="sha-label">SHA-256</span>
-            <code class="sha-value" id="sha-value">449c1bbed878925ab00705031cf2f4c3a4a03d9c8eab6b051fe982f3a7aa2397</code>
+            <code class="sha-value" id="sha-value">3170666452e435f65b8c3e724ecf41a6336e01f5c1427fcaf0593ccd52003e22</code>
             <p class="sha-hint">Compare it with the hash published on the release page before you run anything.</p>
           </div>
           <div class="licence-card">
@@ -565,6 +565,50 @@
             <a class="licence-link" href="https://github.com/Analoggeek/FreeDrive/blob/main/LICENSE" target="_blank" rel="noreferrer">Read the license</a>
           </div>
         </aside>
+      </div>
+
+      <div class="install-help reveal" id="install-help">
+        <header>
+          <p class="eyebrow">If Windows refuses to start it</p>
+          <h2>“This app can’t run on your PC” — the four real causes</h2>
+        </header>
+
+        <div class="help-grid">
+          <article class="help-card fix">
+            <span class="help-tag">Fixed in 1.2.2</span>
+            <h3>You are running an older build</h3>
+            <p>Builds 1.0.0–1.2.1 shipped with an out-of-order PE section table. Windows rejects that
+              image before a single line of FreeDrive runs. Delete the old file and take 1.2.2 or newer.</p>
+          </article>
+
+          <article class="help-card">
+            <span class="help-tag">Most common</span>
+            <h3>The download is incomplete</h3>
+            <p>117 MB over a flaky link is easy to truncate. Check the file size and the hash in
+              PowerShell, then re-download if they differ.</p>
+            <code class="help-code">certutil -hashfile .\FreeDrive-1.2.2-Setup-win-x64.exe SHA256</code>
+          </article>
+
+          <article class="help-card">
+            <span class="help-tag">Check this</span>
+            <h3>32-bit Windows</h3>
+            <p>FreeDrive is x64 only — Node.js 22 has no 32-bit Windows build. Confirm your system type:</p>
+            <code class="help-code">systeminfo | findstr /C:"System Type"</code>
+            <p class="help-note">It must say <b>x64-based PC</b>. ARM64 Windows runs it under emulation.</p>
+          </article>
+
+          <article class="help-card">
+            <span class="help-tag">Expected</span>
+            <h3>SmartScreen, not a crash</h3>
+            <p>The installer is not code-signed yet, so Windows shows “Windows protected your PC”.
+              Choose <b>More info → Run anyway</b>. That dialog is different from the error above.</p>
+          </article>
+        </div>
+
+        <p class="help-foot">
+          Still stuck? Open an issue with the output of those two commands and the exact dialog text —
+          <a href="https://github.com/Analoggeek/FreeDrive/issues" target="_blank" rel="noreferrer">github.com/Analoggeek/FreeDrive/issues</a>.
+        </p>
       </div>
     </div>
   </section>
