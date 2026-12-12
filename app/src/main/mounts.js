@@ -68,31 +68,102 @@ function cacheDirFor(drive) {
   return store.settings().cachePerDrive === false ? paths.cacheDir : path.join(paths.cacheDir, drive.id);
 }
 
-/** Base mount flags tuned for Explorer-speed browsing and safe writes. */
+/**
+ * Mount flags.
+ *
+ * Three profiles, because "fast" means different things on a 4 MB/s line and a 400 MB/s line:
+ *
+ *   turbo       long directory cache + polling (listings are instant, changes still appear), large
+ *               read-ahead and parallel chunk streams — this is the default
+ *   balanced    middle ground for medium connections
+ *   data-saver  small buffers, few connections, longer timeouts — stable on a slow or metered link
+ *
+ * Every profile keeps `--vfs-cache-mode full`, so writes go to disk first: Explorer never waits on a
+ * cloud round-trip, and a dropped connection cannot truncate a file.
+ */
+function speedFlags(profile, settings) {
+  const health = [
+    '--low-level-retries', '20',
+    '--retries', '5',
+    '--timeout', '5m',
+    '--contimeout', '30s',
+  ];
+  if (profile === 'data-saver') {
+    return [...health,
+      '--dir-cache-time', '1h',
+      '--poll-interval', '60s',
+      '--attr-timeout', '15s',
+      '--vfs-read-chunk-size', '8M',
+      '--vfs-read-chunk-size-limit', '256M',
+      '--vfs-read-ahead', '16M',
+      '--buffer-size', '16M',
+      '--vfs-write-back', '10s',
+      '--transfers', '2',
+      '--checkers', '4',
+      '--tpslimit', '6',
+      '--tpslimit-burst', '6',
+    ];
+  }
+  if (profile === 'balanced') {
+    return [...health,
+      '--dir-cache-time', '12h',
+      '--poll-interval', '15s',
+      '--attr-timeout', '10s',
+      '--vfs-read-chunk-size', '32M',
+      '--vfs-read-chunk-size-limit', '1G',
+      '--vfs-read-ahead', '64M',
+      '--buffer-size', '32M',
+      '--vfs-write-back', '5s',
+      '--transfers', '4',
+      '--checkers', '8',
+      '--tpslimit', '12',
+      '--multi-thread-streams', '4',
+      '--multi-thread-cutoff', '16M',
+    ];
+  }
+  // turbo — instant listings, maximum read throughput, writes hitting disk immediately
+  return [...health,
+    '--dir-cache-time', '24h',
+    '--poll-interval', '15s',
+    '--attr-timeout', '30s',
+    '--vfs-read-chunk-size', '64M',
+    '--vfs-read-chunk-size-limit', '4G',
+    '--vfs-read-ahead', '128M',
+    '--buffer-size', '64M',
+    '--vfs-write-back', '2s',
+    '--vfs-fast-fingerprint',
+    '--transfers', '8',
+    '--checkers', '16',
+    '--tpslimit', '0',
+    '--multi-thread-streams', '8',
+    '--multi-thread-cutoff', '24M',
+    '--drive-chunk-size', '64M',
+  ];
+}
+
+function speedProfile(drive, settings) {
+  const explicit = String(drive.speedProfile || settings.speedProfile || '').trim();
+  if (['turbo', 'balanced', 'data-saver'].includes(explicit)) {
+    return settings.lowBandwidth && explicit === 'turbo' ? 'balanced' : explicit;
+  }
+  return settings.lowBandwidth ? 'data-saver' : 'turbo';
+}
+
 function baseFlags(drive) {
   const settings = store.settings();
   const cacheSize = Math.max(1, Math.min(4096, Number(drive.cacheSizeGb || settings.defaultCacheSizeGb || 20)));
+  const profile = speedProfile(drive, settings);
   return [
     '--vfs-cache-mode', 'full',
     '--vfs-cache-max-size', `${cacheSize}G`,
     // rclone wants a duration here: "off" in the UI means "practically never".
     '--vfs-cache-max-age', settings.cacheMaxAge && settings.cacheMaxAge !== 'off' ? String(settings.cacheMaxAge) : '1000000h',
-    '--vfs-write-back', '5s',
     '--cache-dir', cacheDirFor(drive),
-    '--dir-cache-time', '20s',
-    '--poll-interval', '15s',
-    '--attr-timeout', '2s',
-    '--vfs-read-chunk-size', '32M',
-    '--vfs-read-chunk-size-limit', '2G',
-    '--vfs-read-ahead', '64M',
-    '--buffer-size', '32M',
     '--file-perms', '0777',
     '--dir-perms', '0777',
     '--umask', '000',
-    '--transfers', '6',
-    '--checkers', '12',
-    '--tpslimit', '12',
     '--volname', `FreeDrive · ${drive.name}`,
+    ...speedFlags(profile, settings),
   ];
 }
 
@@ -406,7 +477,12 @@ function startPolling() {
           maxBytes: vfs.diskCache.maxCacheSize ?? 0,
         };
       }
-      if (Date.now() - runtime.lastQuotaAt > 300_000) refreshQuota(id).catch(() => {});
+      // Storage numbers have to feel live: poll while the drive is in use, and re-read the moment a
+      // transfer finishes (that is when uploads/deletes actually change the provider's usage).
+      const transferringNow = (runtime.stats?.transferring || []).length;
+      const justFinished = runtime.lastTransferring > 0 && transferringNow === 0;
+      runtime.lastTransferring = transferringNow;
+      if (justFinished || Date.now() - (runtime.lastQuotaAt || 0) > 60_000) refreshQuota(id).catch(() => {});
 
       const idleMinutes = Number(store.settings().idleUnmountMinutes || 0);
       if (idleMinutes > 0 && runtime.lastActivityAt && Date.now() - runtime.lastActivityAt > idleMinutes * 60_000) {
@@ -482,6 +558,8 @@ async function reapOrphans() {
 }
 
 module.exports = {
+  speedProfile,
+  speedFlags,
   start,
   stop,
   stopAll,

@@ -82,5 +82,44 @@ for (const file of files) {
 for (const problem of missing) check(problem, false);
 check('every namespace call resolves', missing.size === 0, `${missing.size} unresolved`);
 
+// ---------------------------------------------------------------- behaviour contracts
+console.log('\nbehaviour');
+
+const oauth = require(path.join(dir, 'oauth.js'));
+const token = oauth.parseToken('---> {"access_token":"a","refresh_token":"r","expiry":"2030-01-01T00:00:00Z"} <---');
+check('oauth.parseToken accepts the rclone wrapper', token.access_token === 'a' && token.refresh_token === 'r');
+let tokenRejected = false;
+try { oauth.parseToken('not a token'); } catch { tokenRejected = true; }
+check('oauth.parseToken rejects junk', tokenRejected);
+check(
+  'oauth.describeFailure explains a busy loopback port',
+  /port|53682/i.test(oauth.describeFailure('Fatal error: failed to start auth webserver on 127.0.0.1:53682', 1)),
+);
+check(
+  'oauth.describeFailure explains a rejected client id',
+  /client ID/i.test(oauth.describeFailure('Error: invalid_client', 1)),
+);
+check(
+  'oauth.describeFailure keeps the engine tail for unknown errors',
+  /weird failure/.test(oauth.describeFailure('weird failure', 9)),
+);
+check('oauth exports a way to free the port', typeof oauth.cancelAll === 'function');
+
+const mountsModule = require(path.join(dir, 'mounts.js'));
+for (const profile of ['turbo', 'balanced', 'data-saver']) {
+  const flags = mountsModule.speedFlags(profile, {});
+  const value = (name) => flags[flags.indexOf(name) + 1];
+  check(`${profile} sets a directory cache of at least an hour`, /h$/.test(value('--dir-cache-time') || ''));
+  check(`${profile} polls for remote changes`, Boolean(value('--poll-interval')));
+}
+const turbo = mountsModule.speedFlags('turbo', {});
+check('turbo allows unlimited transactions per second', turbo[turbo.indexOf('--tpslimit') + 1] === '0');
+check('turbo reads ahead 128M', turbo[turbo.indexOf('--vfs-read-ahead') + 1] === '128M');
+check('turbo mounts 8 transfers', turbo[turbo.indexOf('--transfers') + 1] === '8');
+const saver = mountsModule.speedFlags('data-saver', {});
+check('data-saver throttles transfers', Number(saver[saver.indexOf('--transfers') + 1]) <= 2);
+check('low-bandwidth mode picks data-saver', mountsModule.speedProfile({}, { lowBandwidth: true }) === 'data-saver');
+check('an explicit drive profile wins', mountsModule.speedProfile({ speedProfile: 'balanced' }, { speedProfile: 'turbo' }) === 'balanced');
+
 console.log(failures ? `\n${failures} module contract check(s) failed` : `\nAll module contract checks passed (${checked} imports)`);
 process.exit(failures ? 1 : 0);

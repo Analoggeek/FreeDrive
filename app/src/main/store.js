@@ -24,7 +24,7 @@ const DEFAULTS = {
     idleUnmountMinutes: 0,
     lowBandwidth: false,
     showTray: true,
-    accent: 'aurora',
+    speedProfile: 'turbo',
   },
 };
 

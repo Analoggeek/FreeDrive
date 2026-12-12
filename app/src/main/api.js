@@ -520,6 +520,8 @@ const handlers = {
     if (!provider) throw fail('Unknown provider.', 'PROVIDER');
     if (provider.auth !== 'oauth') throw fail('This provider does not use browser sign-in.', 'AUTH');
     const jobId = `o_${Date.now().toString(36)}`;
+    // Free the loopback port from any earlier attempt before spawning a new engine.
+    try { oauth.cancelAll(); } catch { /* nothing running */ }
     const extraArgs = [];
     if (body.clientId) extraArgs.push('--client-id', String(body.clientId));
     if (body.clientSecret) extraArgs.push('--client-secret', String(body.clientSecret));
@@ -541,6 +543,24 @@ const handlers = {
       },
     });
     return { jobId };
+  },
+
+  // Fallback that works even when the browser↔loopback handshake is blocked (firewall, antivirus,
+  // corporate proxy): the user runs `rclone authorize` elsewhere — or pastes the token FreeDrive
+  // itself printed — and we accept it here.
+  async 'POST /api/oauth/token'(body) {
+    const provider = providersCatalog.getProvider(body.providerId);
+    if (!provider) throw fail('Unknown provider.', 'PROVIDER');
+    if (provider.auth !== 'oauth') throw fail('This provider does not use browser sign-in.', 'AUTH');
+    let token;
+    try {
+      token = oauth.parseToken(body.token);
+    } catch (error) {
+      throw fail(error.message, 'TOKEN');
+    }
+    try { oauth.cancelAll('Sign-in completed with a pasted token.'); } catch { /* ignore */ }
+    try { winsetup.clearSignInProfiles(); } catch { /* ignore */ }
+    return { token };
   },
 
   async 'POST /api/signin/open'(body) {
