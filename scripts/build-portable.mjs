@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 
@@ -181,17 +181,110 @@ const generated = [];
   }
 })(stage);
 
-const python = `
-import zipfile, os, sys
-root, out = sys.argv[1], sys.argv[2]
-with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-    for base, _, files in os.walk(root):
-        for name in sorted(files):
-            full = os.path.join(base, name)
-            z.write(full, os.path.relpath(full, os.path.dirname(root)))
-print('entries', len(zipfile.ZipFile(out).namelist()))
-`;
-execFileSync('python3', ['-c', python, stage, zipPath], { stdio: 'inherit' });
+/*
+ * Deterministic ZIP writer — no external tools, works identically on Windows, macOS and Linux
+ * (the Windows CI runner has no `python3`, and `Compress-Archive` is not reproducible).
+ */
+const zipEpoch = Number(process.env.SOURCE_DATE_EPOCH || 1764806400);
+const dosDate = (() => {
+  const d = new Date(zipEpoch * 1000);
+  const year = Math.max(d.getUTCFullYear(), 1980);
+  return {
+    time: ((d.getUTCHours() << 11) | (d.getUTCMinutes() << 5) | (d.getUTCSeconds() >> 1)) & 0xffff,
+    date: (((year - 1980) << 9) | ((d.getUTCMonth() + 1) << 5) | d.getUTCDate()) & 0xffff,
+  };
+})();
+
+function crc32(buf) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i += 1) {
+    crc ^= buf[i];
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function zipDirectory(dir, prefix) {
+  const files = [];
+  (function walk(current, rel) {
+    const entries = fs.readdirSync(current, { withFileTypes: true })
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const entry of entries) {
+      const full = path.join(current, entry.name);
+      if (entry.isDirectory()) walk(full, `${rel}${entry.name}/`);
+      else files.push({ name: `${prefix}${rel}${entry.name}`, full });
+    }
+  })(dir, '');
+
+  const locals = [];
+  const central = [];
+  let offset = 0;
+
+  for (const file of files) {
+    const raw = fs.readFileSync(file.full);
+    const deflated = zlib.deflateRawSync(raw, { level: 6 });
+    const stored = deflated.length >= raw.length;
+    const data = stored ? raw : deflated;
+    const name = Buffer.from(file.name, 'utf8');
+    const crc = crc32(raw);
+
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(stored ? 10 : 20, 4);
+    local.writeUInt16LE(0x0800, 6);          // UTF-8 names
+    local.writeUInt16LE(stored ? 0 : 8, 8);  // 0 = stored, 8 = deflate
+    local.writeUInt16LE(dosDate.time, 10);
+    local.writeUInt16LE(dosDate.date, 12);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(raw.length, 22);
+    local.writeUInt16LE(name.length, 26);
+    local.writeUInt16LE(0, 28);
+    locals.push(local, name, data);
+
+    const dir = Buffer.alloc(46);
+    dir.writeUInt32LE(0x02014b50, 0);
+    dir.writeUInt16LE(20, 4);
+    dir.writeUInt16LE(stored ? 10 : 20, 6);
+    dir.writeUInt16LE(0x0800, 8);
+    dir.writeUInt16LE(stored ? 0 : 8, 10);
+    dir.writeUInt16LE(dosDate.time, 12);
+    dir.writeUInt16LE(dosDate.date, 14);
+    dir.writeUInt32LE(crc, 16);
+    dir.writeUInt32LE(data.length, 20);
+    dir.writeUInt32LE(raw.length, 24);
+    dir.writeUInt16LE(name.length, 28);
+    dir.writeUInt16LE(0, 30);
+    dir.writeUInt16LE(0, 32);
+    dir.writeUInt16LE(0, 34);
+    dir.writeUInt16LE(0, 36);
+    dir.writeUInt32LE(0, 38);
+    dir.writeUInt32LE(offset, 42);
+    central.push(dir, name);
+
+    offset += local.length + name.length + data.length;
+  }
+
+  const centralBuf = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(0, 4);
+  end.writeUInt16LE(0, 6);
+  end.writeUInt16LE(files.length, 8);
+  end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(centralBuf.length, 12);
+  end.writeUInt32LE(offset, 16);
+  end.writeUInt16LE(0, 20);
+
+  fs.writeFileSync(zipPath, Buffer.concat([...locals, centralBuf, end]));
+  return files.length;
+}
+
+const zipped = zipDirectory(stage, `FreeDrive-${version}/`);
+console.log(`  entries ${zipped}`);
+
+const zipBytes = fs.readFileSync(zipPath);
+fs.writeFileSync(`${zipPath}.sha256`, `${crypto.createHash('sha256').update(zipBytes).digest('hex')}  ${path.basename(zipPath)}\n`);
 
 const size = fs.statSync(zipPath).size;
 console.log(`\n✔ ${path.relative(root, zipPath)}`);
