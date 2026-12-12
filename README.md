@@ -192,8 +192,10 @@ Hindi/Hinglish walkthrough: [`docs/quickstart-hinglish.md`](docs/quickstart-hing
 - **Sign-in that tells you why it failed** — busy local port, rejected client ID, blocked workspace
   account, dead network or a firewall on the callback port each get their own message, plus a
   **paste-a-token** fallback that needs no browser at all (`rclone authorize` anywhere → paste → done).
-- **A badge for every provider** — 33 inline-SVG marks (Google Drive, OneDrive, Dropbox, Box, MEGA,
-  TeraBox, Proton, PikPak, S3, WebDAV, SMB, SFTP…), shipped inside the app: no CDN, crisp offline.
+- **A badge for all 33 providers** — inline-SVG marks shown in the provider picker, on the sign-in
+  step and on every drive card (Google Drive, OneDrive, Dropbox, Box, MEGA, TeraBox, Proton, PikPak,
+  S3, WebDAV, SMB, SFTP…). Shipped inside the app and the website: no CDN, crisp offline, and a test
+  asserts all 33 marks are distinct.
 
 ### Dashboard and analytics
 

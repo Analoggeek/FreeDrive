@@ -647,6 +647,18 @@ code { font-family: var(--mono); font-size: 11.5px; padding: 1px 5px; border-rad
 .provider-card .glyph { position: relative; }
 .provider-card.selected .glyph .p-logo { filter: drop-shadow(0 0 8px rgba(139, 92, 246, 0.55)); }
 
+/* Provider ribbon at the top of the sign-in step */
+.provider-ribbon {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; margin-bottom: 12px;
+  border-radius: var(--radius-md); border: 1px solid var(--border);
+  background: linear-gradient(120deg, rgba(139, 92, 246, 0.10), rgba(255, 255, 255, 0.02));
+}
+.provider-ribbon > svg { width: 34px; height: 34px; flex: 0 0 34px; }
+.provider-ribbon > svg:not(.p-logo) { color: var(--accent-3); }
+.provider-ribbon strong { display: block; font-size: 13.5px; }
+.provider-ribbon small { color: var(--text-dim); font-size: 11.5px; }
+
 /* Token fallback inside the sign-in step */
 .oauth-token { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-md);
   border: 1px solid var(--border); background: rgba(255, 255, 255, 0.02); }

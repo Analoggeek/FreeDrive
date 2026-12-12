@@ -781,6 +781,11 @@ function detailsStepHtml() {
   const wizard = state.wizard;
   const provider = providerById(wizard.providerId);
   if (!provider) return '<p class="muted">Pick a provider first.</p>';
+  const authLabel = provider.auth === 'oauth' ? 'Browser sign-in' : provider.auth === 'cookie' ? 'Cookie sign-in' : 'Credentials';
+  const ribbon = `<div class="provider-ribbon">
+      ${providerLogoSvg(provider.id) || `<svg><use href="#${iconFor(provider.glyph)}"/></svg>`}
+      <div><strong>${esc(provider.name)}</strong><small>${esc(provider.category)} · ${authLabel}${provider.engine === 'extra' ? ' · extra pack' : ''}</small></div>
+    </div>`;
   const basic = provider.fields.filter((f) => !f.advanced);
   const advanced = provider.fields.filter((f) => f.advanced);
   const authBox =
@@ -826,6 +831,7 @@ function detailsStepHtml() {
         : '';
 
   return `
+    ${ribbon}
     ${authBox}
     ${provider.engine === 'extra' && !state.engine.extraPackInstalled
       ? `<div class="drive-error" style="margin-top:12px">This provider needs the Extra Engines pack. Install it from Settings → Engine before connecting — or continue and FreeDrive will remind you.</div>`

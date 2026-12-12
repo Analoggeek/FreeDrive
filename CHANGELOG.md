@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 — complete badge coverage
+
+### Added
+- **A badge for every one of the 33 providers**, in the provider picker, a new provider ribbon on the
+  sign-in step and on every dashboard drive card. Tests assert 33 distinct marks and no generic fallback.
+- Website integration strip rebuilt as 33 logo chips using the same artwork; copy updated.
+
 ## 1.3.0 — sign-in that works, logos everywhere, turbo speed
 
 ### Fixed
