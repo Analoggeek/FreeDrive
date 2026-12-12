@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.5 — detect the failure instead of explaining it
+
+### Added
+- **`Diagnose.cmd`** in the portable package: Windows caption/build, PROCESSOR_ARCHITECTURE and whether
+  the OS is 64-bit, PowerShell version, `node.exe --version` and size, `main.cjs` SHA-256, WinFsp state.
+  It also reports which expected files are missing, which means the unzip did not finish.
+- `FreeDrive.cmd` refuses to start on 32-bit Windows with an explicit message (Node 22 has no 32-bit
+  runtime on Windows), instead of launching a 64-bit image that dies silently.
+- `FreeDrive.vbs` shows a message box when `node.exe` or `main.cjs` is absent.
+
+### Changed
+- Site: the primary button is a direct link to the portable ZIP of the current release, the secondary
+  button opens the release page for the `.exe` and the checksums. The troubleshooting card explains that
+  “check with the software publisher” is stock dialog text and lists the version-info fields the binary
+  actually carries.
+
 ## 1.2.4 — portable build + a logo that renders
 
 ### Added

@@ -1,11 +1,15 @@
 # Installer won't start — "This app can't run on your PC"
 
+“To find a version for your PC, check with the software publisher” is stock text in that dialog — it says
+nothing about the file's signature. The binary carries `CompanyName: Analoggeek`,
+`Product: FreeDrive by Analoggeek`, version and copyright; it is simply not code-signed.
+
 That dialog comes from the **Windows loader**, not from FreeDrive. Nothing in the app has run yet when
 it appears, so no amount of reinstalling or permission fiddling fixes it.
 
 ## 0. Skip the question entirely: use the portable build
 
-`FreeDrive-1.2.4-Portable-win-x64.zip` (60 MB) contains **no executable of ours at all** — just the
+`FreeDrive-1.2.5-Portable-win-x64.zip` (60 MB) contains **no executable of ours at all** — just the
 official, unmodified `node.exe`, our code as `main.cjs`, the dashboard files, the engine archive and a
 `.cmd` launcher. The loader therefore has nothing to validate, so this failure cannot happen.
 
@@ -14,8 +18,14 @@ official, unmodified `node.exe`, our code as `main.cjs`, the dashboard files, th
 3. The launcher sets `FREEDRIVE_HOME` to its own folder; the app reads `ui/`, `engine/` and `meta/`
    from there and stores its data in `%LOCALAPPDATA%\FreeDrive` as usual.
 
-If even that does not open a window, run `FreeDrive (debug).cmd` and send the console text — it prints
-the actual error instead of a dialog with no information.
+If even that does not open a window, run **`Diagnose.cmd`** first: it prints your Windows version,
+architecture (and whether the OS is 64-bit), the `node.exe` version, the `main.cjs` hash, the WinFsp
+state, and names any file that is missing — a missing file means the unzip did not finish. Then run
+`FreeDrive (debug).cmd` and send the console text. It prints the actual error instead of a dialog with
+no information.
+
+`FreeDrive.cmd` also refuses to start on 32-bit Windows with a message, because Node.js 22 has no
+32-bit Windows runtime; that case cannot be worked around.
 
 ## If you still want the installer
 
