@@ -9,7 +9,8 @@
     "icons": "node scripts/make-icons.mjs",
     "build": "node scripts/build-windows.mjs",
     "preview": "node scripts/demo.mjs",
-    "site": "node scripts/serve-site.mjs"
+    "site": "node scripts/serve-site.mjs",
+    "test:portable": "node scripts/test-portable.mjs"
   },
   "devDependencies": {
     "esbuild": "0.27.1",

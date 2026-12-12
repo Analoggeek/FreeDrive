@@ -68,6 +68,16 @@ function installedExe() {
   return path.join(paths.installDir, 'FreeDrive.exe');
 }
 
+/**
+ * Does the app have to unpack itself before it can run?
+ * A portable copy never does — it is launched from its own folder.
+ */
+function needsSetup(info) {
+  if (paths.portable) return false;
+  if (!paths.isWindows) return false;
+  return !isInstalled() || installedInfo()?.version !== info.version;
+}
+
 function isInstalled() {
   if (paths.portable) return true;
   const info = installedInfo();
@@ -183,6 +193,7 @@ async function uninstall({ purge = false, silent = false } = {}) {
 }
 
 module.exports = {
+  needsSetup,
   readAsset,
   buildInfo,
   installedInfo,

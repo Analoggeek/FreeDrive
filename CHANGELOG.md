@@ -8,11 +8,16 @@
   and launchers (`FreeDrive.cmd`, a hidden-start `FreeDrive.vbs`, and `FreeDrive (debug).cmd` that
   keeps a console open so errors are visible). No PE rewriting at all, so the Windows loader has
   nothing to reject.
+- `scripts/test-portable.mjs` (8 checks): portable flag, install dir, `isInstalled()`, `needsSetup()`
+  returning false, launcher name, and assets read from disk.
 - App support for it: `readAsset()` reads from `FREEDRIVE_HOME` when set, `paths.installDir` honours
   the folder, `isInstalled()` treats a portable copy as installed, `installedExe()` returns the
   launcher. Verified by booting the packaged tree: `/` 200, `/logo.png` 200, `/styles.css` 200.
 
 ### Fixed
+- **Portable copy tried to install itself on Windows.** `isInstalled()` alone was not enough: the
+  version check compared against a missing `install.json`, so a folder launch ran the installer into
+  Program Files. Setup is now decided by `installer.needsSetup(info)`, which is false for portable.
 - **Blank logo in Explorer / Start menu / shortcuts.** `make-icons.mjs` wrote PNG-compressed ICO
   entries for every size; Windows only renders PNG at 256 px. Sizes 128→16 are now 32-bit DIBs
   (BGRA + AND mask), 256 stays PNG.
