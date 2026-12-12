@@ -37,6 +37,9 @@ jobs:
       - name: Headless UI smoke test
         run: node scripts/test-ui.mjs
 
+      - name: Portable mode checks
+        run: node scripts/test-portable.mjs
+
       - name: Verify artefact
         shell: pwsh
         run: |

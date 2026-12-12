@@ -99,7 +99,7 @@ async function main() {
 
   const installer = require('./installer');
   const info = installer.buildInfo();
-  const needsInstall = paths.isWindows && (!installer.isInstalled() || installer.installedInfo()?.version !== info.version);
+  const needsInstall = installer.needsSetup(info);
 
   const token = util.randomToken(24);
   const { startServer } = require('./server');
