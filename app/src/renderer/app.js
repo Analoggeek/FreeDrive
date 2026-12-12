@@ -943,6 +943,15 @@ function bindGlobalEvents() {
     }
   });
 
+  $('#btn-download-winfsp').addEventListener('click', async () => {
+    try {
+      await api('POST', '/api/winfsp/download');
+      toast('ok', 'Opened winfsp.dev', 'Download and install WinFsp, then press Install driver again.');
+    } catch (error) {
+      toast('error', 'Could not open the page', error.message);
+    }
+  });
+
   $('#btn-extra-engine').addEventListener('click', async () => {
     $('#engine-progress').classList.remove('hidden');
     try {
@@ -1315,6 +1324,15 @@ function handleEvent(event) {
     refresh();
   } else if (event.type === 'progress') {
     if (event.scope === 'winfsp') {
+      if (event.phase === 'error') {
+        // Keep the driver error on screen: a toast disappears before anyone can read it.
+        const body = $('#banner-winfsp');
+        if (body) {
+          body.classList.remove('hidden');
+          const label = $('#winfsp-label');
+          if (label) label.textContent = event.label || 'WinFsp could not be installed';
+        }
+      }
       $('#winfsp-progress').classList.remove('hidden');
       $('#winfsp-fill').style.width = `${event.percent || 0}%`;
       $('#winfsp-label').textContent = event.label || '';

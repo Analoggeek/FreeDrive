@@ -475,6 +475,13 @@ const handlers = {
     return store.settings();
   },
 
+  async 'POST /api/winfsp/download'() {
+    if (!paths.isWindows) throw fail('WinFsp is only required on Windows.', 'PLATFORM');
+    const opened = await winsetup.openWinFspDownload();
+    if (!opened) throw fail(`Open ${winsetup.WINFSP_DOWNLOAD_URL} in a browser to install WinFsp.`, 'OPEN_FAILED');
+    return { opened: true, url: winsetup.WINFSP_DOWNLOAD_URL };
+  },
+
   async 'POST /api/winfsp/install'() {
     if (!paths.isWindows) throw fail('WinFsp is only required on Windows.', 'PLATFORM');
     const jobId = `winfsp_${Date.now().toString(36)}`;
