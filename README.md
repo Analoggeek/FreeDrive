@@ -124,7 +124,7 @@ worked (a real drive letter, WinFsp, a one-file installer) and removing the ceil
 
 ### Portable build (recommended if the .exe will not start)
 
-`FreeDrive-<version>-Portable-win-x64.zip` — 60 MB, no installer, no PE rewriting:
+`FreeDrive-<version>-Portable-win-x64.zip` — 62 MB, no installer, no PE rewriting:
 
 1. Unzip the folder somewhere permanent, e.g. `C:\FreeDrive`.
 2. Double-click **`FreeDrive.cmd`**.
