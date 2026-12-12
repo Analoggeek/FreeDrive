@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.12 — name the OS, and write the report for me
+
+### Added
+- **Windows version gate.** `os.release()` is checked before anything else: below Windows 10 the app shows
+  “FreeDrive — unsupported Windows version” naming the detected release, because Node.js 22 has no
+  Windows 7/8.1 runtime and the executable cannot start there at all. The same text goes to
+  `last-error.txt`.
+- **`freedrive-report.txt`.** `Diagnose.cmd` writes one file with the OS, build, architecture, PowerShell
+  version, `last-error.txt` and the tail of the newest log.
+
 ## 1.2.11 — permanent download links, self-healing shortcuts
 
 ### Changed

@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const { paths, ensureRuntimeDirs } = require('./paths');
 const store = require('./store');
 const util = require('./util');
@@ -12,6 +13,20 @@ const argv = process.argv.slice(2);
 const has = (flag) => argv.includes(flag);
 
 /* ------------------------------------------------------------------- helpers */
+/**
+ * Node 22 has no runtime for Windows 7/8.1 — the executable cannot start there, and Windows only says
+ * "this app can't run on your PC". Say it in words instead, before anything else happens.
+ */
+function unsupportedWindows() {
+  if (!paths.isWindows) return null;
+  const release = os.release();               // e.g. "10.0.19045", "6.3.9600", "6.1.7601"
+  const [major, minor] = release.split('.').map(Number);
+  const supported = major > 10 || (major === 10 && minor >= 0) && major !== 6;
+  const modern = major >= 10;
+  if (modern) return null;
+  return { release, name: major === 6 && minor === 1 ? 'Windows 7' : major === 6 && minor === 3 ? 'Windows 8.1' : `Windows ${release}` };
+}
+
 
 /** Keep the last fatal reason in its own file so support can read one line instead of a log. */
 function writeLastError(detail) {
@@ -107,6 +122,19 @@ async function main() {
   );
 
   if (has('--uninstall')) return uninstallMode();
+
+  const unsupported = unsupportedWindows();
+  if (unsupported) {
+    const message =
+      `FreeDrive needs 64-bit Windows 10 or 11. This PC reports ${unsupported.name} (${unsupported.release}).\n\n` +
+      'Node.js 22 — the runtime FreeDrive is built on — has no Windows 7/8.1 build, so nothing can start here.\n\n' +
+      `Report saved to: ${path.join(paths.logDir, 'last-error.txt')}`;
+    log('app', `Unsupported Windows: ${unsupported.name} ${unsupported.release}`);
+    writeLastError(message);
+    const winsetupModule = require('./winsetup');
+    await winsetupModule.showFatalError('FreeDrive — unsupported Windows version', message);
+    process.exit(2);
+  }
 
   const background = has('--background');
   const headless = has('--headless') || process.env.FREEDRIVE_HEADLESS === '1';
