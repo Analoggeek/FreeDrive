@@ -17,6 +17,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import * as esbuild from 'esbuild';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
@@ -72,10 +73,27 @@ fs.copyFileSync(path.join(root, 'app', 'build', 'icon.ico'), path.join(assetsDir
 fs.mkdirSync(path.join(assetsDir, 'notice'), { recursive: true });
 fs.copyFileSync(path.join(root, 'THIRD_PARTY_NOTICES.md'), path.join(assetsDir, 'notice', 'THIRD_PARTY_NOTICES.md'));
 
-/* 2 — the SEA configuration and blob ------------------------------------------- */
+/* 2 — bundle the main process (SEA embeds one script, not a module tree) -------- */
+step('Bundling the main process');
+const mainOut = path.join(workDir, 'main.cjs');
+await esbuild.build({
+  entryPoints: [path.join(root, 'app', 'src', 'main', 'index.js')],
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  target: 'node22',
+  outfile: mainOut,
+  minify: false,
+  legalComments: 'none',
+  logLevel: 'warning',
+  define: { 'process.env.FREEDRIVE_BUILD': JSON.stringify('release') },
+});
+console.log(`   main.cjs ${human(fs.statSync(mainOut).size)}`);
+
+/* 3 — the SEA configuration and blob ------------------------------------------- */
 step('Generating the SEA blob');
 const seaConfig = {
-  main: path.join(root, 'app', 'src', 'main', 'index.js'),
+  main: mainOut,
   output: path.join(workDir, 'sea-prep.blob'),
   disableExperimentalSEAWarning: true,
   useSnapshot: false,
@@ -102,7 +120,7 @@ execFileSync(process.execPath, ['--experimental-sea-config', seaConfigPath], { s
 const blobSize = fs.statSync(seaConfig.output).size;
 console.log(`   blob ${human(blobSize)}`);
 
-/* 3 — copy the stock runtime, inject, patch two words --------------------------- */
+/* 4 — copy the stock runtime, inject, patch two words --------------------------- */
 step('Injecting into a stock node.exe');
 const exeName = `FreeDrive-${version}-Setup-win-x64.exe`;
 const exePath = path.join(distDir, exeName);
@@ -136,7 +154,7 @@ exe.writeUInt32LE(0, dirsOffset + 4 * 8 + 4);   // SECURITY directory size
 fs.writeFileSync(exePath, exe);
 console.log('   subsystem → GUI, checksum → 0, stale signature directory cleared');
 
-/* 3b — structural verification (what the Windows loader checks first) ------------ */
+/* 5 — structural verification (what the Windows loader checks first) ------------- */
 step('Verifying the image');
 const problems = [];
 {
@@ -182,7 +200,7 @@ if (problems.length) {
 }
 console.log('   ✓ x64 PE32+, GUI subsystem, zero checksum, no stale signature, sections aligned and ordered');
 
-/* 4 — report ------------------------------------------------------------------- */
+/* 6 — report ------------------------------------------------------------------- */
 const sha = crypto.createHash('sha256').update(exe).digest('hex');
 fs.writeFileSync(path.join(distDir, `${exeName}.sha256`), `${sha}  ${exeName}\n`);
 console.log(`\n✔ ${path.relative(root, exePath)}`);

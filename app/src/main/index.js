@@ -87,6 +87,8 @@ async function main() {
   if (has('--uninstall')) return uninstallMode();
 
   const background = has('--background');
+  const headless = has('--headless') || process.env.FREEDRIVE_HEADLESS === '1';
+  const skipSetup = has('--no-install') || process.env.FREEDRIVE_SKIP_SETUP === '1';
 
   // A second launch should just bring the dashboard forward.
   const running = await existingInstance();
@@ -99,7 +101,7 @@ async function main() {
 
   const installer = require('./installer');
   const info = installer.buildInfo();
-  const needsInstall = installer.needsSetup(info);
+  const needsInstall = installer.needsSetup(info, { skip: skipSetup });
 
   const token = util.randomToken(24);
   const { startServer } = require('./server');
@@ -116,7 +118,7 @@ async function main() {
 
   mounts.reapOrphans().catch(() => {});
 
-  if (!background) winsetup.openAppWindow(url);
+  if (!background && !headless) winsetup.openAppWindow(url);
   try { tray.startTray({ port, token, url }); } catch { /* tray is optional */ }
   log('app', `Dashboard served on http://127.0.0.1:${port}${needsInstall ? ' (setup mode)' : ''}`);
 
@@ -151,6 +153,10 @@ async function main() {
     } catch (error) {
       api.setSetup({ active: true, percent: 100, label: 'Setup failed', error: error.message });
       log('app', `Install failed: ${error.message}`);
+      await winsetup.showFatalError(
+        'FreeDrive setup failed',
+        `${error.message}\n\nYou can also use the portable build, which needs no install step.\n\nLog folder: ${paths.logDir}`,
+      );
       return;
     }
   }
@@ -178,7 +184,16 @@ async function main() {
   api.broadcast({ type: 'state-dirty' });
 }
 
-main().catch((error) => {
-  log('app', `Fatal: ${error.stack || error.message}`);
+main().catch(async (error) => {
+  const detail = error && (error.stack || error.message) ? error.stack || error.message : String(error);
+  try { log('app', `Fatal: ${detail}`); } catch { /* logging must never mask the error */ }
+  const logHint = `\n\nLog folder: ${paths.logDir}`;
+  try {
+    const winsetup = require('./winsetup');
+    await winsetup.showFatalError(
+      'FreeDrive could not start',
+      `${error && error.message ? error.message : detail}${logHint}`,
+    );
+  } catch { /* nothing else we can do */ }
   process.exit(1);
 });

@@ -40,6 +40,9 @@ jobs:
       - name: Portable mode checks
         run: node scripts/test-portable.mjs
 
+      - name: Boot the single-file image
+        run: node scripts/test-sea.mjs
+
       - name: Verify artefact
         shell: pwsh
         run: |
