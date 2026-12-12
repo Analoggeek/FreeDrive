@@ -84,7 +84,7 @@ fs.mkdirSync(path.join(assetsDir, 'engine'), { recursive: true });
 fs.mkdirSync(path.join(assetsDir, 'meta'), { recursive: true });
 fs.mkdirSync(path.join(assetsDir, 'notice'), { recursive: true });
 
-const uiFiles = ['index.html', 'styles.css', 'app.js', 'logo.svg', 'favicon.ico', 'app-icon.png'];
+const uiFiles = ['index.html', 'styles.css', 'app.js', 'logo.png', 'logo.svg', 'favicon.ico', 'app-icon.png'];
 for (const file of uiFiles) {
   fs.copyFileSync(path.join(uiDir, file), path.join(assetsDir, 'ui', file));
 }
@@ -118,6 +118,7 @@ const seaConfig = {
     'ui/index.html': path.join(assetsDir, 'ui', 'index.html'),
     'ui/styles.css': path.join(assetsDir, 'ui', 'styles.css'),
     'ui/app.js': path.join(assetsDir, 'ui', 'app.js'),
+    'ui/logo.png': path.join(assetsDir, 'ui', 'logo.png'),
     'ui/logo.svg': path.join(assetsDir, 'ui', 'logo.svg'),
     'ui/favicon.ico': path.join(assetsDir, 'ui', 'favicon.ico'),
     'ui/app-icon.png': path.join(assetsDir, 'ui', 'app-icon.png'),

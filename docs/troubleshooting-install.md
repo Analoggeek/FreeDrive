@@ -1,8 +1,25 @@
 # Installer won't start — "This app can't run on your PC"
 
 That dialog comes from the **Windows loader**, not from FreeDrive. Nothing in the app has run yet when
-it appears, so no amount of reinstalling or permission fiddling fixes it. There are exactly four
-real causes.
+it appears, so no amount of reinstalling or permission fiddling fixes it.
+
+## 0. Skip the question entirely: use the portable build
+
+`FreeDrive-1.2.4-Portable-win-x64.zip` (60 MB) contains **no executable of ours at all** — just the
+official, unmodified `node.exe`, our code as `main.cjs`, the dashboard files, the engine archive and a
+`.cmd` launcher. The loader therefore has nothing to validate, so this failure cannot happen.
+
+1. Unzip it, e.g. to `C:\FreeDrive`.
+2. Double-click **`FreeDrive.cmd`** (or `FreeDrive (debug).cmd` to see a console).
+3. The launcher sets `FREEDRIVE_HOME` to its own folder; the app reads `ui/`, `engine/` and `meta/`
+   from there and stores its data in `%LOCALAPPDATA%\FreeDrive` as usual.
+
+If even that does not open a window, run `FreeDrive (debug).cmd` and send the console text — it prints
+the actual error instead of a dialog with no information.
+
+## If you still want the installer
+
+The dialog has exactly four real causes.
 
 ## 1. You are running an old build (fixed in 1.2.2)
 
