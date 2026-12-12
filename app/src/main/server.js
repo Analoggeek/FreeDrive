@@ -190,16 +190,28 @@ function startServer({ token }) {
   });
 
   return new Promise((resolve, reject) => {
-    server.on('error', reject);
+    // Never leave a rejection registered next to the retry: the old version rejected on EADDRINUSE
+    // *and* retried, so a port that was already in use killed the whole app instead of picking
+    // another one.
     const tryListen = (port) => {
-      server.once('error', (error) => {
-        if (error.code === 'EADDRINUSE' && port !== 0) tryListen(0);
-        else reject(error);
-      });
-      server.listen(port, '127.0.0.1', () => {
-        const address = server.address();
-        resolve({ server, port: address.port });
-      });
+      const onError = (error) => {
+        server.removeListener('listening', onListening);
+        server.removeListener('error', onError);
+        if (error.code === 'EADDRINUSE' && port !== 0) {
+          log('ui', `Port ${port} is busy — switching to a free port`);
+          tryListen(0);
+          return;
+        }
+        reject(error);
+      };
+      const onListening = () => {
+        server.removeListener('error', onError);
+        server.removeListener('listening', onListening);
+        resolve({ server, port: server.address().port });
+      };
+      server.once('error', onError);
+      server.once('listening', onListening);
+      server.listen(port, '127.0.0.1');
     };
     tryListen(47_821);
   });

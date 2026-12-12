@@ -168,12 +168,31 @@ async function install({ onProgress = () => {}, silent = false } = {}) {
   } catch { iconPath = ''; }
 
   onProgress({ phase: 'register', percent: 76, label: 'Registering with Windows' });
-  await winsetup.writeUninstallEntry(installedExe(), info.version);
-  if (!silent) await winsetup.createShortcuts(installedExe(), iconPath);
+  // Shell integration is a convenience, never a reason for setup to "not finish". Each step reports
+  // its own failure and the install carries on.
+  const warnings = [];
+  try {
+    await winsetup.writeUninstallEntry(installedExe(), info.version);
+  } catch (error) {
+    warnings.push(`uninstall entry: ${error.message}`);
+    log('install', `Uninstall entry could not be written: ${error.message}`);
+  }
+  if (!silent) {
+    try {
+      const shortcuts = await winsetup.createShortcuts(installedExe(), iconPath);
+      if (shortcuts && shortcuts.ok === false) {
+        warnings.push(`shortcuts: ${shortcuts.failures.join(', ')}`);
+        log('install', `Shortcuts could not be created in: ${shortcuts.failures.join(', ')}`);
+      }
+    } catch (error) {
+      warnings.push(`shortcuts: ${error.message}`);
+      log('install', `Shortcuts could not be created: ${error.message}`);
+    }
+  }
 
   onProgress({ phase: 'done', percent: 100, label: 'FreeDrive is ready' });
-  log('install', `Installed FreeDrive ${info.version} to ${paths.installDir}`);
-  return { installDir: paths.installDir, version: info.version };
+  log('install', `Installed FreeDrive ${info.version} to ${paths.installDir}${warnings.length ? ` (${warnings.length} warning(s))` : ''}`);
+  return { installDir: paths.installDir, version: info.version, warnings };
 }
 
 async function uninstall({ purge = false, silent = false } = {}) {

@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.2.10 — setup survives what used to stop it
+
+### Fixed
+- **`EADDRINUSE` killed the app.** `startServer()` attached `reject` to `error` *and* retried on a free
+  port, so the rejection always won. The retry now takes ownership of the listener; a busy 47821 moves
+  to a free port with a log line.
+- **Shell integration can no longer fail the install.** Shortcut and uninstall-entry failures are
+  recorded as warnings; the install completes.
+- **PowerShell removed from the critical path.** Shortcuts use a generated `.vbs` via `wscript.exe`,
+  the uninstall entry uses `reg.exe`, and Desktop/Start-menu/Startup paths come from the environment.
+- **Relaunch after install no longer crashes** when the installed copy is missing or removed by
+  antivirus.
+
+### Added
+- `%LOCALAPPDATA%\FreeDrive\logs\last-error.txt` — build, time, executable path and stack for the last
+  fatal path; `Diagnose.cmd` prints it together with the tail of the newest log.
+- `--debug` / `FREEDRIVE_DEBUG=1` prints the fatal reason to stderr.
+
 ## 1.2.9 — say which build you are, and clean out the old one
 
 ### Added
