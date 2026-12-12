@@ -189,10 +189,19 @@ Hindi/Hinglish walkthrough: [`docs/quickstart-hinglish.md`](docs/quickstart-hing
   `rclone config userinfo` and stored, so three Google accounts never get mixed up.
 - **Refresh account info** for one drive or all of them at once.
 - **Multi-account sign-in by design:** every OAuth/cookie sign-in uses a fresh browser profile.
+- **Sign-in that tells you why it failed** — busy local port, rejected client ID, blocked workspace
+  account, dead network or a firewall on the callback port each get their own message, plus a
+  **paste-a-token** fallback that needs no browser at all (`rclone authorize` anywhere → paste → done).
+- **A badge for every provider** — 33 inline-SVG marks (Google Drive, OneDrive, Dropbox, Box, MEGA,
+  TeraBox, Proton, PikPak, S3, WebDAV, SMB, SFTP…), shipped inside the app: no CDN, crisp offline.
 
 ### Dashboard and analytics
 
 - Live throughput, quota, cache size and in-flight transfers, twice a second.
+- **Storage re-read as soon as a transfer finishes** (and at least once a minute), so free space is
+  never a five-minute-old number.
+- **Speed profiles** — *Turbo* (24 h directory cache, 128 MB read-ahead, 64 MB buffers, 8 parallel
+  transfers and multi-thread streams, unlimited TPS), *Balanced*, *Data saver* for metered links.
 - **Session analytics**: bytes moved, average and peak speed, idle time, and a per-drive sparkline.
 - **Event log** with redacted secrets, one click to copy diagnostics.
 - Light and dark themes, four accent colours (Aurora, Emerald, Sunset, Mono).

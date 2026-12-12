@@ -87,12 +87,21 @@ try {
   await sleep(80);
   check('wizard opened', !doc.querySelector('#modal-root').classList.contains('hidden'));
   check('provider grid rendered', doc.querySelectorAll('.provider-card').length === 33, `${doc.querySelectorAll('.provider-card').length} providers`);
+  const logoCards = [...doc.querySelectorAll('.provider-card')].filter((c) => c.querySelector('svg.p-logo'));
+  check('every provider shows its own badge', logoCards.length === 33, `${logoCards.length}/33 badges`);
+  check(
+    'drive-card marks available for known providers',
+    ['gdrive', 'onedrive', 'dropbox', 'box', 'pcloud', 'mega', 'terabox', 'protondrive', 'pikpak', 's3', 'smb', 'webdav', 'sftp', 'iclouddrive']
+      .every((id) => doc.querySelector(`.provider-card[data-provider="${id}"] svg.p-logo`)),
+  );
 
   doc.querySelector('[data-provider="gdrive"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   await sleep(80);
   doc.querySelector('[data-wizard="next"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   await sleep(80);
   check('wizard step 2 form', doc.querySelectorAll('.form-grid .field').length > 0);
+  check('token fallback offered on the sign-in step', Boolean(doc.querySelector('.oauth-token textarea#oauth-token-input')));
+  check('sign-in profile picker has a retry action', Boolean(doc.querySelector('[data-wizard="oauth"]')));
 
   // Explore drive settings modal
   doc.querySelector('#modal-root .icon-btn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));

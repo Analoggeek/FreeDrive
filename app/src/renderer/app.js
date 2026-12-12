@@ -79,6 +79,172 @@ async function api(method, path, body) {
 
 const providerById = (id) => state.providers.providers.find((p) => p.id === id) || null;
 
+/* ------------------------------------------------------------------ provider marks
+ *
+ * Each provider gets its own recognisable badge, drawn as inline SVG so it renders offline and in
+ * the sandboxed preview (no CDN, no extra files to lose during packaging). These are FreeDrive's
+ * own simplified shapes in each service's brand colours — enough for instant recognition, and no
+ * trademark artwork is redistributed.
+ */
+const PROVIDER_LOGOS = {
+    /* ---------------------------------------------------------------- Google family */
+    gdrive: `
+      <path fill="#0F9D58" d="M8.9 3.2h3.6L6.3 15.1 4.5 18.2 1.4 12.6z"/>
+      <path fill="#FFC107" d="M15.1 3.2h-3.6l6.2 10.8h3.1z" opacity=".92"/>
+      <path fill="#4285F4" d="M9.2 20.6 5.4 14h12.2l-1.9 3.3-8.1.1z"/>
+      <path fill="#1A73E8" d="M15.1 3.2 22.6 20.6h-3.9L11.6 3.2z" opacity=".55"/>`,
+    gphotos: `
+      <path fill="#4285F4" d="M12 4.4a3.6 3.6 0 0 0-3.6 3.6h7.2A3.6 3.6 0 0 0 12 4.4z"/>
+      <path fill="#DB4437" d="M19.6 12a3.6 3.6 0 0 0-3.6-3.6v7.2A3.6 3.6 0 0 0 19.6 12z"/>
+      <path fill="#F4B400" d="M12 19.6a3.6 3.6 0 0 0 3.6-3.6H8.4A3.6 3.6 0 0 0 12 19.6z"/>
+      <path fill="#0F9D58" d="M4.4 12A3.6 3.6 0 0 0 8 15.6V8.4A3.6 3.6 0 0 0 4.4 12z"/>`,
+
+    /* ------------------------------------------------------------------- Microsoft */
+    onedrive: `
+      <path fill="#0364B8" d="M9.2 8.6A4.6 4.6 0 0 1 17.6 9c.3 0 .6-.1.9-.1a3.7 3.7 0 0 1 3.6 3H9z" opacity=".9"/>
+      <path fill="#0F78D4" d="M6.4 18.6a4.2 4.2 0 0 1-.5-8.4 5.2 5.2 0 0 1 9.3-2.6 3.9 3.9 0 0 0-6.4 4.4z" opacity=".55"/>
+      <path fill="#1490DF" d="M16.4 18.6H7.1a4.3 4.3 0 0 1-1.2-8.4 4.9 4.9 0 0 1 9.2-.7 3.9 3.9 0 0 1 1.3 9.1z"/>
+      <path fill="#28A8EA" d="M19.7 18.6h-4.4a3.6 3.6 0 0 0 .9-7.1 4 4 0 0 0-2-1.5 4.4 4.4 0 0 1 3-1.6 3.7 3.7 0 0 1 2.5 10.2z"/>`,
+
+    /* ------------------------------------------------------------------------- Box */
+    dropbox: `
+      <g fill="#0061FF">
+        <path d="m7 5 5 3.2L7 11.4 2 8.2z"/>
+        <path d="m17 5 5 3.2-5 3.2-5-3.2z"/>
+        <path d="m7 12.4 5 3.2-5 3.2-5-3.2z"/>
+        <path d="m17 12.4 5 3.2-5 3.2-5-3.2z"/>
+      </g>
+      <path fill="#0061FF" opacity=".65" d="m12 16.4 5-3.2-2.4 5.6H14z"/>`,
+    box: `
+      <path fill="#0061D5" d="m12 2.4 8.6 4.9v9.4L12 21.6 3.4 16.7V7.3z"/>
+      <path fill="#fff" opacity=".92" d="m12 6.3 5.3 3v5.4L12 17.7 6.7 14.7V9.3z" opacity=".28"/>
+      <path fill="#0061D5" d="m12 7.9 4 2.3v4.4l-4 2.3-4-2.3V10.2z" stroke="#0061D5"/>`,
+
+    /* ----------------------------------------------------------------------- MEGA */
+    pcloud: `
+      <path fill="#00A2E8" d="M7 19.4a4.6 4.6 0 0 1-.6-9.2 5.4 5.4 0 0 1 10.2-1.4 4.2 4.2 0 0 1 1 8.3 4 4 0 0 1-1.2 2.3z"/>
+      <circle cx="12.2" cy="14.4" r="3.1" fill="#fff" opacity=".95"/>
+      <path fill="#00A2E8" d="M10.6 13.2h1.4v2.9h-1.4z"/>`,
+    mega: `
+      <circle cx="12" cy="12" r="10" fill="#D9272E"/>
+      <path fill="#fff" d="M5.6 16.6V8.4l3.2 3.6 3.2-3.6v8.2H9.6v-3.2l-1.9 2.1-1.9-2.1v3.2z"/>
+      <path fill="#fff" d="M15.2 8.4h1.9v8.2h-1.9z" opacity=".9"/>
+      <circle cx="18.6" cy="8.4" r="0.9" fill="#fff"/>`,
+
+    /* --------------------------------------------------------------------- TeraBox */
+    terabox: `
+      <path fill="#0F6FFF" d="m12 2.6 8.4 4.8v9.2L12 21.4 3.6 16.6V7.4z"/>
+      <path fill="#7FD1FF" d="M8 7.2h8v2.2h-3v7.4h-2.2V9.4H8z" opacity=".95"/>
+      <path fill="#fff" opacity=".18" d="m12 2.6 8.4 4.8-8.4 4.8L3.6 7.4z"/>`,
+
+    /* ------------------------------------------------------------------ Proton etc. */
+    protondrive: `
+      <circle cx="12" cy="12" r="9.6" fill="#6D4AFF"/>
+      <path fill="#fff" d="M12 5.6 6.4 8.8v6.4L12 18.4l5.6-3.2V8.8z" opacity=".16"/>
+      <path fill="#fff" d="m12 7.4 4.4 2.5v4.6L12 17l-4.4-2.5V9.9z" opacity=".92"/>
+      <path fill="#6D4AFF" d="m12 10 2.2 1.3v2.4L12 15l-2.2-1.3v-2.4z"/>`,
+    pikpak: `
+      <rect x="2.4" y="2.4" width="19.2" height="19.2" rx="5.4" fill="#111"/>
+      <path fill="#F5C518" d="M13.4 5.6 8 13h3.1l-.7 5.4L16 11h-3.2z"/>`,
+    yandex: `
+      <circle cx="12" cy="12" r="9.7" fill="#FC3F1D"/>
+      <path fill="#fff" d="M13.3 6.6h-1.1c-1.9 0-2.9 1-2.9 2.6 0 1.3.5 2 1.6 2.9L8.5 17.4h1.7l2.2-4.9 1.4 1.2v3.7h1.5V6.6zm-1 5.3c-1-.8-1.5-1.4-1.5-2.6 0-1.1.6-1.7 1.6-1.7h.4v4.6z" opacity=".95"/>`,
+    jottacloud: `
+      <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5" fill="#0057FF"/>
+      <path fill="#fff" d="M8.2 7.4h1.9v5c0 1.2.6 1.8 1.5 1.8.7 0 1.2-.3 1.6-.9l1.2 1.3a3.6 3.6 0 0 1-2.9 1.4c-2.1 0-3.3-1.3-3.3-3.6z"/>
+      <path fill="#fff" d="M14.6 7.4h1.9v9.2h-1.9z" opacity=".8"/>`,
+    koofr: `
+      <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="6" fill="#4C9E2B"/>
+      <path fill="#fff" d="M7.2 7h1.9v4.2l3.2-4.2h2.3l-3.4 4.3 3.6 5.7h-2.3l-2.6-4.2-.8 1v3.2H7.2z"/>`,
+
+    /* ---------------------------------------------------------------------- generic */
+    iclouddrive: `
+      <path fill="#3693F3" d="M8 19a4.8 4.8 0 0 1-.7-9.5 5.6 5.6 0 0 1 10.6-1 4.3 4.3 0 0 1 .6 8.6A4.2 4.2 0 0 1 16.7 19z"/>
+      <path fill="#fff" d="M9.4 20.4h8.4a3.7 3.7 0 0 0 .5-7.4 4.6 4.6 0 0 0-8.7-.8A4 4 0 0 0 9.4 20.4z" opacity=".35"/>`,
+    s3: `
+      <path fill="#7AA116" d="M5.4 5.6 12 3l6.6 2.6v12.8L12 21l-6.6-2.6z"/>
+      <ellipse cx="12" cy="6.2" rx="4.6" ry="2" fill="#fff" opacity=".75"/>
+      <path fill="#fff" opacity=".28" d="M5.4 6.4 12 9l6.6-2.6v3L12 12 5.4 9.4z"/>`,
+    b2: `
+      <path fill="#E31B23" d="M3 4.6h10.4a4 4 0 0 1 .4 7.9A4.2 4.2 0 0 1 13.2 20H3z"/>
+      <path fill="#fff" d="M6.2 7.4h5.6a1.6 1.6 0 0 1 0 3.2H6.2z"/>
+      <path fill="#fff" d="M6.2 13.2h6.2a1.7 1.7 0 0 1 0 3.4H6.2z"/>`,
+    azureblob: `
+      <path fill="#0078D4" d="M9.9 3h4.6l-4.2 12.4h6.4L9.5 21 3 21l4.6-9.2z"/>
+      <path fill="#37B6F6" d="M14.5 3h5.1l-6.4 18h-3.3z" opacity=".85"/>`,
+    gcs: `
+      <path fill="#4285F4" d="m12 2.6 8.1 4.7v9.4L12 21.4 3.9 16.7V7.3z"/>
+      <path fill="#fff" d="M12 7.2 7.9 9.6v4.8L12 16.8l4.1-2.4V9.6z" opacity=".9"/>
+      <path fill="#FBBC05" d="M12 2.6l8.1 4.7-2.4 1.4L12 5.4z" opacity=".9"/>`,
+    storj: `
+      <circle cx="12" cy="12" r="9.4" fill="#2683FF"/>
+      <path fill="#fff" d="M8 7.4h3.4v2.9l2.6-2.9h2.9L13.3 12l3.7 4.6h-3l-2.6-3.3v3.3H8z"/>`,
+    swift: `
+      <circle cx="12" cy="12" r="9.4" fill="#DE3F2E"/>
+      <path fill="#fff" d="M19 12.6c-3.4-1.2-6.6-3-9.4-5.6 1.8 3 4.4 5.4 7.3 7-2.5.4-5 .1-7.3-.9 2 2.3 5 3.5 8.1 3.2z" opacity=".95"/>`,
+
+    /* ------------------------------------------------------------------------ webdav / net */
+    webdav: `
+      <circle cx="12" cy="12" r="9.4" fill="#4F46E5"/>
+      <g fill="none" stroke="#fff" stroke-width="1.4">
+        <circle cx="12" cy="12" r="9.4" opacity=".0"/>
+        <ellipse cx="12" cy="12" rx="4.4" ry="9" opacity=".85"/>
+        <path d="M2.6 12h18.8M4.4 7.2h15.2M4.4 16.8h15.2" opacity=".7"/>
+      </g>`,
+    sftp: `
+      <rect x="2.4" y="3.6" width="19.2" height="16.8" rx="3.4" fill="#0E1117" stroke="#39D353" stroke-width="1.3"/>
+      <path fill="#39D353" d="m6 9 2.8 2.4L6 13.8v-1.5l1.3-1L6 10.4z"/>
+      <path fill="#39D353" d="M10 14.6h5.4v1.4H10z" opacity=".85"/>`,
+    ftp: `
+      <rect x="2.4" y="2.8" width="19.2" height="18.4" rx="3.6" fill="#2563EB"/>
+      <path fill="#fff" d="M7 8.2h6.4v1.7h-2.3v6.4h-1.8V9.9H7z" opacity=".95"/>
+      <path fill="#fff" d="M15.2 8.2h2.4a2.2 2.2 0 0 1 0 4.4h-.7v3.7h-1.7zm1.7 1.6v1.3h.6a.65.65 0 0 0 0-1.3z" opacity=".8"/>`,
+    smb: `
+      <path fill="#0078D4" d="M3.6 6.4h6.2l1.7 2h8.9v9.2H3.6z" opacity=".9"/>
+      <path fill="#fff" d="M3.6 10.6h16.8v1.6H3.6z" opacity=".28"/>
+      <circle cx="8" cy="15.4" r="1.4" fill="#fff" opacity=".85"/>
+      <circle cx="12" cy="15.4" r="1.4" fill="#fff" opacity=".6"/>
+      <circle cx="16" cy="15.4" r="1.4" fill="#fff" opacity=".4"/>`,
+    http: `
+      <circle cx="12" cy="12" r="9.4" fill="#0EA5E9"/>
+      <path fill="none" stroke="#fff" stroke-width="1.5" d="M8 12h8m-3.4-3.4L16 12l-3.4 3.4M7 15.2h3"/>
+      <path fill="#fff" d="M6.6 8.2h1.9M6.6 10.2h1.9" opacity=".8"/>`,
+    local: `
+      <path fill="#64748B" d="M3 6.4h6l1.8 2.1H21v9.1H3z"/>
+      <path fill="#94A3B8" d="M3 9.6h18v1.7H3z" opacity=".55"/>`,
+
+    /* ------------------------------------------------------------------- niche clouds */
+    seafile: `
+      <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.6" fill="#1E88E5"/>
+      <path fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" d="M6.4 14.6c2-3 3.6 1.2 5.6-1.6s3.6 1.2 5.6-1.6"/>`,
+    internxt: `
+      <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="4.6" fill="#111"/>
+      <path fill="none" stroke="#35F0B0" stroke-width="2.2" stroke-linecap="round" d="m6.6 6.6 10.8 10.8M17.4 6.6 6.6 17.4"/>`,
+    fichier: `
+      <circle cx="12" cy="12" r="9.4" fill="#00A3E0"/>
+      <path fill="#fff" d="M7 8h10v2h-8v2h6v2h-6v4H7z" opacity=".95"/>`,
+    filen: `
+      <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="6" fill="#F59E0B"/>
+      <path fill="#111" d="M8 6.6h8v2.6h-5.2v2h4.4v2.6h-4.4v4.2H8z"/>`,
+    zoho: `
+      <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5" fill="#226DB4"/>
+      <path fill="#fff" d="M8.6 6.8h7.4l-4.4 10.4H7.2z" opacity=".95"/>
+      <path fill="#fff" d="M13 6.8h3l-2.2 5.2z" opacity=".5"/>`,
+    opendrive: `
+      <circle cx="12" cy="12" r="9.4" fill="#2C3E50"/>
+      <circle cx="12" cy="12" r="4.6" fill="none" stroke="#7ED6DF" stroke-width="2.4"/>`,
+    ulozto: `
+      <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5" fill="#0F172A"/>
+      <path fill="#FFD166" d="M7 6.8h2.4v6.6c0 1 .5 1.6 1.4 1.6s1.4-.6 1.4-1.6V6.8h2.4v6.8c0 2.4-1.5 3.6-3.8 3.6S7 16 7 13.6z"/>`,
+  };
+
+/** Inline `<svg>` for a provider, or an empty string when we only have the generic glyph. */
+function providerLogoSvg(id) {
+  const markup = PROVIDER_LOGOS[id];
+  if (!markup) return '';
+  return `<svg class="p-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${markup}</svg>`;
+}
+
 const glyphFor = (drive) => drive.provider?.glyph || 'cloud';
 
 const GLYPHS = {
@@ -271,7 +437,7 @@ function driveCardHtml(drive) {
   <article class="drive-card ${mounted ? 'mounted' : ''}" style="--glyph-color:${esc(provider.color || '#8B5CF6')}" data-id="${drive.id}" draggable="true">
     <span class="drag-handle"><svg><use href="#i-menu"/></svg></span>
     <div class="drive-top">
-      <div class="drive-glyph"><svg><use href="#${iconFor(glyphFor(drive))}"/></svg></div>
+      <div class="drive-glyph">${providerLogoSvg(drive.provider?.id) || `<svg><use href="#${iconFor(glyphFor(drive))}"/></svg>`}</div>
       <div class="drive-ident">
         <div class="drive-name" title="${esc(drive.name)}">${esc(drive.name)}</div>
         <div class="drive-provider">${esc(provider.name || drive.type)}${drive.readOnly ? ' · read-only' : ''}</div>
@@ -431,6 +597,8 @@ function renderSettings() {
   setChecked('#set-confirm', s.confirmBeforeUnmount);
   setChecked('#set-tray', s.showTray);
   setChecked('#set-lowbw', s.lowBandwidth);
+  const speed = $('#set-speed');
+  if (speed) speed.value = String(s.speedProfile || 'turbo');
   const age = $('#set-cache-age');
   if (age) age.value = String(s.cacheMaxAge || '72h');
   const idle = $('#set-idle');
@@ -574,7 +742,7 @@ function providerStepHtml() {
       ${filtered
         .map(
           (p) => `<button class="provider-card ${wizard.providerId === p.id ? 'selected' : ''}" data-provider="${p.id}" style="--glyph-color:${esc(p.color)}">
-            <span class="glyph"><svg><use href="#${iconFor(p.glyph)}"/></svg></span>
+            <span class="glyph">${providerLogoSvg(p.id) || `<svg><use href="#${iconFor(p.glyph)}"/></svg>`}</span>
             <span><strong>${esc(p.name)}</strong><small>${esc(p.category)}${p.engine === 'extra' ? ' · extra pack' : ''}</small></span>
           </button>`,
         )
@@ -630,7 +798,19 @@ function detailsStepHtml() {
             </button>
             ${wizard.oauth.url ? `<button class="btn small ghost" data-wizard="oauth-link">Copy link</button>` : ''}
           </div>
-        </div>`
+        </div>
+        <details class="oauth-token" ${wizard.oauth.state === 'error' ? 'open' : ''}>
+          <summary>Sign-in not working? Use a token instead</summary>
+          <p class="muted small">
+            On any PC run <code>rclone authorize "${esc(provider.type || provider.id)}"</code>, copy the block between
+            <code>---&gt;</code> and <code>&lt;---</code>, and paste it here. FreeDrive accepts it exactly like a finished sign-in.
+          </p>
+          <textarea class="input" id="oauth-token-input" rows="4" spellcheck="false"
+            placeholder='{"access_token":"…","refresh_token":"…","expiry":"…"}'></textarea>
+          <div class="row-actions">
+            <button class="btn small primary" data-wizard="oauth-token">Use this token</button>
+          </div>
+        </details>`
       : provider.auth === 'cookie'
         ? `<div class="oauth-box">
             <span class="oauth-icon">${wizard.cookie.state === 'waiting' ? '<svg class="spin"><use href="#i-loader"/></svg>' : wizard.cookie.state === 'done' ? '<svg><use href="#i-check"/></svg>' : '<svg><use href="#i-key"/></svg>'}</span>
@@ -990,6 +1170,15 @@ function bindGlobalEvents() {
     saveSetting('lowBandwidth', e.target.checked);
     toast('ok', e.target.checked ? 'Low-bandwidth mode on' : 'Low-bandwidth mode off', 'Apply to running drives to take effect.');
   });
+  const speedSelect = $('#set-speed');
+  if (speedSelect) {
+    speedSelect.addEventListener('change', (e) => {
+      state.settings.speedProfile = e.target.value;
+      saveSetting('speedProfile', e.target.value);
+      const label = { turbo: 'Turbo', balanced: 'Balanced', 'data-saver': 'Data saver' }[e.target.value] || e.target.value;
+      toast('ok', `Speed profile: ${label}`, 'Apply to running drives to take effect.');
+    });
+  }
   $('#set-cache-age').addEventListener('change', (e) => {
     state.settings.cacheMaxAge = e.target.value;
     saveSetting('cacheMaxAge', e.target.value);
@@ -1059,7 +1248,7 @@ function bindGlobalEvents() {
   });
 
   // Delegated card/table actions
-  document.addEventListener('click', (event) => {
+  document.addEventListener('click', async (event) => {
     const action = event.target.closest('[data-action]');
     if (action) {
       const id = action.dataset.id;
@@ -1133,6 +1322,31 @@ function bindGlobalEvents() {
             () => toast('ok', 'Link copied', 'Paste it into any browser to finish signing in.'),
             () => toast('error', 'Could not copy', 'Select the link from the status line instead.'),
           );
+        }
+        return;
+      }
+      if (kind === 'oauth-token') {
+        const input = $('#oauth-token-input');
+        const raw = (input?.value || '').trim();
+        if (!raw) {
+          toast('error', 'Nothing pasted', 'Paste the token block first.');
+          return;
+        }
+        const wizard = state.wizard;
+        const provider = providerById(wizard.providerId);
+        try {
+          const result = await api('POST', '/api/oauth/token', { providerId: provider.id, token: raw });
+          wizard.oauth = {
+            state: 'done',
+            message: 'Token accepted. Continue to the next step.',
+            token: result.token,
+            url: null,
+          };
+          renderWizard();
+          toast('ok', 'Signed in', 'FreeDrive stored the token.');
+        } catch (error) {
+          wizard.oauth = { state: 'error', message: error.message, token: null, url: null };
+          renderWizard();
         }
         return;
       }

@@ -640,6 +640,21 @@ code { font-family: var(--mono); font-size: 11.5px; padding: 1px 5px; border-rad
 .oauth-box strong { display: block; font-size: 13px; }
 .oauth-box small { color: var(--text-dim); font-size: 11.5px; }
 .oauth-box .status-line { margin-top: 6px; font-size: 11.5px; color: var(--text-faint); }
+
+/* Provider marks — inline SVG badges, sized by the container that holds them. */
+.p-logo { width: 100%; height: 100%; display: block; }
+.drive-glyph .p-logo, .provider-card .glyph .p-logo { width: 26px; height: 26px; }
+.provider-card .glyph { position: relative; }
+.provider-card.selected .glyph .p-logo { filter: drop-shadow(0 0 8px rgba(139, 92, 246, 0.55)); }
+
+/* Token fallback inside the sign-in step */
+.oauth-token { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-md);
+  border: 1px solid var(--border); background: rgba(255, 255, 255, 0.02); }
+.oauth-token summary { cursor: pointer; font-size: 12px; color: var(--text-dim); font-weight: 600; }
+.oauth-token summary:hover { color: var(--text); }
+.oauth-token p { margin: 8px 0; line-height: 1.55; }
+.oauth-token textarea { width: 100%; resize: vertical; font-family: var(--mono, ui-monospace, monospace); font-size: 11.5px; }
+.oauth-token .row-actions { margin-top: 8px; }
 .spin { animation: spin 900ms linear infinite; }
 
 .progress { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin: 10px 0 6px; }

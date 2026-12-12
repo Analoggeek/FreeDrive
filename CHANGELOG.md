@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.3.0 — sign-in that works, logos everywhere, turbo speed
+
+### Fixed
+- **OAuth sign-in failures are explained.** `rclone authorize` now has stall detection (3 min), a
+  10-minute cap, a single in-flight job (the fixed loopback port is released before a retry), and
+  translated errors for a busy port, a rejected client ID, a blocked workspace account, a dead
+  network and a firewall blocking the local callback. The engine's own output tail is kept.
+- **Accounts that could not sign in at all** can now connect with a pasted token
+  (`POST /api/oauth/token`, “Use a token instead”), which needs no browser and no local port.
+
+### Added
+- **Brand badges for all 33 providers** — inline SVG in `app.js`, no CDN, shown in the provider
+  picker, the wizard and every drive card.
+- **Speed profiles** (`turbo` default, `balanced`, `data-saver`) in Settings → Performance, with
+  `--dir-cache-time 24h`, `--vfs-read-ahead 128M`, `--buffer-size 64M`, 8 transfers, 8 multi-thread
+  streams and unlimited TPS on turbo. `--low-level-retries 20`, `--timeout 5m` keep it resilient.
+
+### Changed
+- Storage quota is re-read when a transfer finishes and at least once a minute (was every 5 minutes).
+
 ## 1.2.14 — WinFsp install explains itself
 
 ### Changed
