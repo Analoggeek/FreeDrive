@@ -13,6 +13,22 @@ const has = (flag) => argv.includes(flag);
 
 /* ------------------------------------------------------------------- helpers */
 
+/** Keep the last fatal reason in its own file so support can read one line instead of a log. */
+function writeLastError(detail) {
+  try {
+    fs.mkdirSync(paths.logDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(paths.logDir, 'last-error.txt'),
+      `FreeDrive ${require('./installer').buildInfo().version}\n${new Date().toISOString()}\n` +
+      `executable: ${process.execPath}\nportable: ${paths.portable}\n\n${detail}\n`,
+      'utf8',
+    );
+    return path.join(paths.logDir, 'last-error.txt');
+  } catch {
+    return '';
+  }
+}
+
 function readRuntime() {
   try {
     return JSON.parse(fs.readFileSync(paths.runtimeFile, 'utf8'));
@@ -149,16 +165,19 @@ async function main() {
       log('app', 'Install complete — relaunching the installed copy');
       await sleep(1400);
       // Hand over to the installed copy so the shortcuts point at the real app.
-      const child = require('node:child_process').spawn(installer.installedExe(), background ? ['--background'] : [], {
-        detached: true,
-        stdio: 'ignore',
-      });
-      child.unref();
+      const installed = installer.installedExe();
+      if (!fs.existsSync(installed)) {
+        log('app', `The installed copy is missing (${installed}) — staying on this executable`);
+        api.broadcast({ type: 'state-dirty' });
+        return;
+      }
+      util.launchDetached(installed, background ? ['--background'] : []);
       process.exit(0);
       return;
     } catch (error) {
       // Do not die here: the dashboard is already open and every asset it needs is in this executable.
       log('app', `Install failed: ${error.message}`);
+      writeLastError(`setup: ${error.stack || error.message}`);
       await winsetup.showFatalError(
         `FreeDrive ${info.version} — setup could not finish`,
         `${error.message}\n\nFreeDrive will keep running from this file. It just will not have a Start-menu ` +
@@ -194,6 +213,11 @@ async function main() {
 main().catch(async (error) => {
   const detail = error && (error.stack || error.message) ? error.stack || error.message : String(error);
   try { log('app', `Fatal: ${detail}`); } catch { /* logging must never mask the error */ }
+  writeLastError(detail);
+  if (process.env.FREEDRIVE_DEBUG === '1' || argv.includes('--debug')) {
+    // stderr so a console launched from a terminal shows the real reason (and so CI logs do too).
+    console.error(`FreeDrive fatal: ${detail}`);
+  }
   const logHint = `\n\nLog folder: ${paths.logDir}`;
   try {
     const winsetup = require('./winsetup');

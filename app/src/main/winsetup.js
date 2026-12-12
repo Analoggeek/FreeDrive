@@ -268,6 +268,29 @@ async function openInExplorer(target) {
   return launchDetached('explorer.exe', [target]);
 }
 
+function vbsString(value) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+/** Build a .vbs that creates one shortcut. WSH is present on every Windows and ignores PowerShell policy. */
+function shortcutVbs(shortcutPath, target, args = '', icon = '', workdir = '') {
+  return [
+    'On Error Resume Next',
+    'Set ws = CreateObject("WScript.Shell")',
+    `Set sc = ws.CreateShortcut(${vbsString(shortcutPath)})`,
+    `sc.TargetPath = ${vbsString(target)}`,
+    `sc.Arguments = ${vbsString(args)}`,
+    `sc.WorkingDirectory = ${vbsString(workdir || path.dirname(target))}`,
+    `sc.IconLocation = ${vbsString(icon || target)}`,
+    'sc.Description = "FreeDrive — unlimited cloud drives"',
+    'sc.Save',
+    'If Err.Number <> 0 Then',
+    '  WScript.StdErr.Write "shortcut failed: " & Err.Description',
+    '  WScript.Quit 1',
+    'End If',
+  ].join('\r\n');
+}
+
 function shortcutScript(shortcutPath, target, args = '', icon = '', workdir = '') {
   return [
     '$ws = New-Object -ComObject WScript.Shell',
@@ -281,35 +304,88 @@ function shortcutScript(shortcutPath, target, args = '', icon = '', workdir = ''
   ].join('; ');
 }
 
+/** Create a shortcut with wscript; fall back to PowerShell only if WSH is unavailable. */
+async function writeShortcut(shortcutPath, target, args = '', icon = '', workdir = '') {
+  try {
+    fs.mkdirSync(path.dirname(shortcutPath), { recursive: true });
+  } catch { /* the .vbs reports the real failure */ }
+  const script = path.join(paths.logDir, 'shortcut.vbs');
+  try {
+    fs.mkdirSync(paths.logDir, { recursive: true });
+    fs.writeFileSync(script, shortcutVbs(shortcutPath, target, args, icon, workdir), 'latin1');
+    await run('wscript.exe', ['//nologo', script], { timeout: 20000 });
+    if (fs.existsSync(shortcutPath)) return true;
+  } catch (error) {
+    log('win', `wscript shortcut failed: ${error.message}`);
+  }
+  try {
+    await powershell(shortcutScript(shortcutPath, target, args, icon, workdir), { timeout: 20000 });
+    return fs.existsSync(shortcutPath);
+  } catch (error) {
+    log('win', `powershell shortcut failed: ${error.message}`);
+    return false;
+  }
+}
+
 async function desktopPath() {
-  const res = await powershell("[Environment]::GetFolderPath('Desktop')", { timeout: 15000 });
-  return res.stdout.trim() || path.join(process.env.USERPROFILE || '', 'Desktop');
+  const home = process.env.USERPROFILE || '';
+  const candidates = [
+    path.join(home, 'Desktop'),
+    path.join(home, 'OneDrive', 'Desktop'),
+    path.join(process.env.OneDrive || '', 'Desktop'),
+  ].filter((candidate) => candidate && fs.existsSync(candidate));
+  if (candidates.length) return candidates[0];
+  try {
+    const res = await powershell("[Environment]::GetFolderPath('Desktop')", { timeout: 15000 });
+    const value = res.stdout.trim();
+    if (value && fs.existsSync(value)) return value;
+  } catch { /* fall through */ }
+  return path.join(home, 'Desktop');
 }
 
 async function startMenuPath() {
-  const res = await powershell(
-    "Join-Path ([Environment]::GetFolderPath('Programs')) 'FreeDrive'",
-    { timeout: 15000 },
-  );
-  return res.stdout.trim();
+  const programs = process.env.APPDATA
+    ? path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs')
+    : '';
+  if (programs && fs.existsSync(programs)) return path.join(programs, 'FreeDrive');
+  try {
+    const res = await powershell(
+      "Join-Path ([Environment]::GetFolderPath('Programs')) 'FreeDrive'",
+      { timeout: 15000 },
+    );
+    return res.stdout.trim() || (programs ? path.join(programs, 'FreeDrive') : '');
+  } catch {
+    return programs ? path.join(programs, 'FreeDrive') : '';
+  }
 }
 
 async function startupPath() {
-  const res = await powershell("[Environment]::GetFolderPath('Startup')", { timeout: 15000 });
-  return res.stdout.trim();
+  const startup = process.env.APPDATA
+    ? path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup')
+    : '';
+  if (startup && fs.existsSync(startup)) return startup;
+  try {
+    const res = await powershell("[Environment]::GetFolderPath('Startup')", { timeout: 15000 });
+    return res.stdout.trim() || startup;
+  } catch {
+    return startup;
+  }
 }
 
 async function createShortcuts(exePath, iconPath = '') {
-  if (!paths.isWindows) return;
+  if (!paths.isWindows) return { ok: false, failures: [] };
+  const failures = [];
   const desktop = await desktopPath();
   const startMenu = await startMenuPath();
   if (startMenu) {
-    await powershell(`New-Item -ItemType Directory -Force -Path ${psQuote(startMenu)} | Out-Null`, { timeout: 15000 });
-    await powershell(shortcutScript(path.join(startMenu, 'FreeDrive.lnk'), exePath, '', iconPath), { timeout: 20000 });
+    const made = await writeShortcut(path.join(startMenu, 'FreeDrive.lnk'), exePath, '', iconPath);
+    if (!made) failures.push(startMenu);
   }
   if (desktop) {
-    await powershell(shortcutScript(path.join(desktop, 'FreeDrive.lnk'), exePath, '', iconPath), { timeout: 20000 });
+    const made = await writeShortcut(path.join(desktop, 'FreeDrive.lnk'), exePath, '', iconPath);
+    if (!made) failures.push(desktop);
   }
+  return { ok: failures.length === 0, failures };
 }
 
 async function removeShortcuts() {
@@ -320,8 +396,13 @@ async function removeShortcuts() {
   if (startMenu) targets.push(startMenu);
   for (const target of targets) {
     try {
-      await powershell(`Remove-Item -LiteralPath ${psQuote(target)} -Recurse -Force -ErrorAction SilentlyContinue`, { timeout: 15000 });
+      fs.rmSync(target, { recursive: true, force: true });
     } catch { /* ignore */ }
+    if (fs.existsSync(target)) {
+      try {
+        await powershell(`Remove-Item -LiteralPath ${psQuote(target)} -Recurse -Force -ErrorAction SilentlyContinue`, { timeout: 15000 });
+      } catch { /* ignore */ }
+    }
   }
 }
 
@@ -331,7 +412,7 @@ async function setStartWithWindows(enabled, exePath) {
   if (!startup) return false;
   const link = path.join(startup, 'FreeDrive.lnk');
   if (enabled) {
-    await powershell(shortcutScript(link, exePath, '--background'), { timeout: 20000 });
+    await writeShortcut(link, exePath, '--background');
   } else {
     await powershell(`Remove-Item -LiteralPath ${psQuote(link)} -Force -ErrorAction SilentlyContinue`, { timeout: 15000 });
   }
@@ -340,24 +421,44 @@ async function setStartWithWindows(enabled, exePath) {
 
 async function writeUninstallEntry(exePath, version) {
   if (!paths.isWindows) return;
-  const script = [
-    `$k = ${psQuote(`HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FreeDrive`)}`,
-    'New-Item -Path $k -Force | Out-Null',
-    `New-ItemProperty -Path $k -Name DisplayName -Value 'FreeDrive' -PropertyType String -Force | Out-Null`,
-    `New-ItemProperty -Path $k -Name DisplayVersion -Value ${psQuote(version)} -PropertyType String -Force | Out-Null`,
-    `New-ItemProperty -Path $k -Name Publisher -Value 'FreeDrive' -PropertyType String -Force | Out-Null`,
-    `New-ItemProperty -Path $k -Name InstallLocation -Value ${psQuote(paths.installDir)} -PropertyType String -Force | Out-Null`,
-    `New-ItemProperty -Path $k -Name DisplayIcon -Value ${psQuote(`${exePath},0`)} -PropertyType String -Force | Out-Null`,
-    `New-ItemProperty -Path $k -Name UninstallString -Value ${psQuote(`"${exePath}" --uninstall`)} -PropertyType String -Force | Out-Null`,
-    `New-ItemProperty -Path $k -Name NoModify -Value 1 -PropertyType DWord -Force | Out-Null`,
-    `New-ItemProperty -Path $k -Name NoRepair -Value 1 -PropertyType DWord -Force | Out-Null`,
-    `New-ItemProperty -Path $k -Name EstimatedSize -Value 260000 -PropertyType DWord -Force | Out-Null`,
-  ].join('; ');
-  await powershell(script, { timeout: 25000 });
+  const key = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FreeDrive';
+  const values = [
+    ['DisplayName', 'FreeDrive'],
+    ['DisplayVersion', version],
+    ['Publisher', 'Analoggeek'],
+    ['InstallLocation', paths.installDir],
+    ['DisplayIcon', `${exePath},0`],
+    ['UninstallString', `"${exePath}" --uninstall`],
+    ['NoModify', '1', 'REG_DWORD'],
+    ['NoRepair', '1', 'REG_DWORD'],
+    ['EstimatedSize', '260000', 'REG_DWORD'],
+  ];
+  try {
+    // reg.exe ships with Windows and is not affected by PowerShell execution policy.
+    for (const [name, value, type = 'REG_SZ'] of values) {
+      await run('reg.exe', ['add', key, '/v', name, '/t', type, '/d', String(value), '/f'], { timeout: 15000 });
+    }
+    return;
+  } catch (error) {
+    log('win', `reg.exe could not write the uninstall entry: ${error.message}`);
+  }
+  await powershell(
+    [
+      `$k = ${psQuote(key)}`,
+      'New-Item -Path $k -Force | Out-Null',
+      ...values.map(([name, value, type = 'REG_SZ']) =>
+        `New-ItemProperty -Path $k -Name ${name} -Value ${psQuote(String(value))} -PropertyType ${type === 'REG_DWORD' ? 'DWord' : 'String'} -Force | Out-Null`),
+    ].join('; '),
+    { timeout: 25000 },
+  );
 }
 
 async function removeUninstallEntry() {
   if (!paths.isWindows) return;
+  try {
+    await run('reg.exe', ['delete', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FreeDrive', '/f'], { timeout: 15000 });
+    return;
+  } catch { /* fall through */ }
   await powershell(
     "Remove-Item -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FreeDrive' -Recurse -Force -ErrorAction SilentlyContinue",
     { timeout: 15000 },

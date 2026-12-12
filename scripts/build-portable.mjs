@@ -195,6 +195,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^\r
   "$w=Get-Service -Name WinFsp -ErrorAction SilentlyContinue; if($w){Write-Host 'WinFsp       : installed'}else{Write-Host 'WinFsp       : not installed (FreeDrive offers to install it on first mount)'};" ^\r
   "$installed = Join-Path $env:LOCALAPPDATA 'Programs\\FreeDrive'; if (Test-Path $installed) { $j = Join-Path $installed 'install.json'; if (Test-Path $j) { Write-Host ('installed    : ' + (Get-Content $j -Raw | ConvertFrom-Json).version + '  (' + $installed + ')') } else { Write-Host ('installed    : present but never completed a setup  (' + $installed + ')') } } else { Write-Host 'installed    : none' };"\r
 echo.\r
+echo ---- what the last start reported ----------------------------\r
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^\r
+  "$d = Join-Path $env:LOCALAPPDATA 'FreeDrive\\logs';" ^\r
+  "$e = Join-Path $d 'last-error.txt';" ^\r
+  "if (Test-Path $e) { Write-Host 'last error:'; Get-Content $e | Select-Object -Last 20 } else { Write-Host 'last error: none recorded' };" ^\r
+  "$l = Get-ChildItem $d -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1;" ^\r
+  "if ($l) { Write-Host ''; Write-Host ('log tail: ' + $l.FullName); Get-Content $l.FullName | Select-Object -Last 12 }"\r
+echo.\r
 echo Copy this text if you need help: github.com/Analoggeek/FreeDrive/issues\r
 echo.\r
 pause\r
