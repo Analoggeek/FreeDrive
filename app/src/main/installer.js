@@ -7,7 +7,7 @@ const { paths } = require('./paths');
 const { run, launchDetached, log } = require('./util');
 const winsetup = require('./winsetup');
 
-const UI_FILES = ['index.html', 'styles.css', 'app.js', 'logo.svg', 'favicon.ico', 'app-icon.png'];
+const UI_FILES = ['index.html', 'styles.css', 'app.js', 'logo.png', 'logo.svg', 'favicon.ico', 'app-icon.png'];
 
 function seaAvailable() {
   try {
@@ -27,6 +27,11 @@ function readAsset(name) {
     } catch (error) {
       throw new Error(`Bundled asset ${name} is unavailable: ${error.message}`);
     }
+  }
+  // Portable build: assets sit next to the launcher inside FREEDRIVE_HOME.
+  if (paths.portable) {
+    const onDisk = path.join(paths.installDir, name);
+    if (fs.existsSync(onDisk)) return fs.readFileSync(onDisk);
   }
   const devRoot = path.resolve(__dirname, '..', '..', '..');
   const map = {
@@ -58,10 +63,13 @@ function installedInfo() {
 }
 
 function installedExe() {
+  // Portable builds are already "installed": they are started by their launcher.
+  if (paths.portable) return path.join(paths.installDir, 'FreeDrive.cmd');
   return path.join(paths.installDir, 'FreeDrive.exe');
 }
 
 function isInstalled() {
+  if (paths.portable) return true;
   const info = installedInfo();
   if (!info) return false;
   try {

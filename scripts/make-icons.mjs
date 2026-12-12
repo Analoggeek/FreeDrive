@@ -49,7 +49,50 @@ fs.writeFileSync(path.join(buildDir, 'icon.png'), await render(1024));
 fs.writeFileSync(path.join(buildDir, 'app-icon.png'), png[512]);
 
 /* ------------------------------------------------------- multi-size favicon */
+/**
+ * Windows/Explorer only renders PNG-compressed ICO entries for 256 px; the
+ * smaller sizes must be plain DIBs or the icon silently falls back to the
+ * generic executable glyph (blank logo in Explorer, Start menu and shortcuts).
+ */
+async function toDib(png, size) {
+  const { data } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const header = Buffer.alloc(40);
+  header.writeUInt32LE(40, 0); // biSize
+  header.writeInt32LE(size, 4); // biWidth
+  header.writeInt32LE(size * 2, 8); // biHeight (XOR + AND)
+  header.writeUInt16LE(1, 12); // biPlanes
+  header.writeUInt16LE(32, 14); // biBitCount
+  header.writeUInt32LE(0, 16); // BI_RGB
+  header.writeUInt32LE(size * size * 4, 20); // biSizeImage
+
+  const xor = Buffer.alloc(size * size * 4);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const src = ((size - 1 - y) * size + x) * 4;
+      const dst = (y * size + x) * 4;
+      xor[dst] = data[src + 2];
+      xor[dst + 1] = data[src + 1];
+      xor[dst + 2] = data[src];
+      xor[dst + 3] = data[src + 3];
+    }
+  }
+
+  const stride = Math.ceil(size / 32) * 4;
+  const mask = Buffer.alloc(stride * size);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      if (data[((size - 1 - y) * size + x) * 4 + 3] === 0) mask[y * stride + (x >> 3)] |= 0x80 >> (x & 7);
+    }
+  }
+
+  return Buffer.concat([header, xor, mask]);
+}
+
 const icoSizes = [256, 128, 64, 48, 32, 24, 16];
+const icoData = {};
+for (const size of icoSizes) {
+  icoData[size] = size >= 256 ? png[size] : await toDib(png[size], size);
+}
 const header = Buffer.alloc(6);
 header.writeUInt16LE(0, 0);
 header.writeUInt16LE(1, 2);
@@ -57,7 +100,7 @@ header.writeUInt16LE(icoSizes.length, 4);
 let offset = 6 + icoSizes.length * 16;
 const entries = [];
 for (const size of icoSizes) {
-  const data = png[size];
+  const data = icoData[size];
   const entry = Buffer.alloc(16);
   entry[0] = size >= 256 ? 0 : size;
   entry[1] = size >= 256 ? 0 : size;
@@ -68,11 +111,12 @@ for (const size of icoSizes) {
   offset += data.length;
   entries.push(entry);
 }
-const ico = Buffer.concat([header, ...entries, ...icoSizes.map((s) => png[s])]);
+const ico = Buffer.concat([header, ...entries, ...icoSizes.map((s) => icoData[s])]);
 fs.writeFileSync(path.join(buildDir, 'icon.ico'), ico);
 
 /* --------------------------------------------------- renderer (the app UI) */
 fs.writeFileSync(path.join(rendererDir, 'favicon.ico'), ico);
+fs.writeFileSync(path.join(rendererDir, 'logo.png'), png[256]);
 fs.writeFileSync(path.join(rendererDir, 'app-icon.png'), png[512]);
 
 /* An SVG wrapper keeps every existing `logo.svg` reference working (renderer,

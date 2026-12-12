@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="app/build/logo.svg" width="112" alt="FreeDrive by Analoggeek" />
+<img src="app/src/renderer/logo.png" width="112" alt="FreeDrive by Analoggeek — mount Google Drive, OneDrive, Dropbox, S3, WebDAV, FTP and SFTP as Windows drive letters" />
 
 # FreeDrive
 
@@ -9,6 +9,20 @@
 ### by [Analoggeek](https://github.com/Analoggeek)
 
 One `Setup.exe`. No account, no subscription, no drive limit.
+
+<!--
+  SEO: FreeDrive by Analoggeek — mount cloud storage as a Windows drive letter.
+  Keywords: FreeDrive, FreeDrive by Analoggeek, mount Google Drive as a drive letter Windows,
+  map OneDrive as a network drive, Dropbox drive letter Windows 11, WebDAV mount Windows,
+  S3 bucket as a drive, SFTP mount as drive letter, rclone GUI Windows, WinFsp drive,
+  unlimited cloud drives Windows, free Google Drive mount app, virtual drive Windows 10/11 x64.
+  Canonical site: https://analoggeek.github.io/FreeDrive/
+-->
+<p align="center">
+  <sub><b>FreeDrive</b> mounts Google Drive, OneDrive, Dropbox, Box, pCloud, MEGA, S3-compatible
+  buckets, WebDAV, FTP/SFTP and rclone remotes as real drive letters on Windows 10 and 11 (x64) —
+  as many as you want, with one installer and no account.</sub>
+</p>
 
 [![Release](https://img.shields.io/github/v/release/Analoggeek/FreeDrive?color=6366f1&label=release)](https://github.com/Analoggeek/FreeDrive/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-22d3ee)](#install)
@@ -108,7 +122,22 @@ worked (a real drive letter, WinFsp, a one-file installer) and removing the ceil
 
 ## Install
 
-1. Download **`FreeDrive-1.2.3-Setup-win-x64.exe`** (~117 MB, self-contained) from
+### Portable build (recommended if the .exe will not start)
+
+`FreeDrive-<version>-Portable-win-x64.zip` — 60 MB, no installer, no PE rewriting:
+
+1. Unzip the folder somewhere permanent, e.g. `C:\FreeDrive`.
+2. Double-click **`FreeDrive.cmd`**.
+3. Nothing is written outside that folder except your data in `%LOCALAPPDATA%\FreeDrive`.
+
+The launcher sets `FREEDRIVE_HOME` so the app reads its UI, engine and metadata straight from the
+folder, and it starts the **official, unmodified `node.exe`** — which is why the Windows loader has
+nothing to reject. `FreeDrive (debug).cmd` runs the same app with a visible console, so any error is
+printed instead of swallowed.
+
+### Installer .exe
+
+1. Download **`FreeDrive-1.2.4-Setup-win-x64.exe`** (~118 MB, self-contained) from
    [Releases](https://github.com/Analoggeek/FreeDrive/releases/latest).
 2. Run it. Windows may warn that the publisher is unknown — the build is not code-signed. Compare the
    SHA-256 published with the release against your download, or
@@ -268,7 +297,8 @@ with sanitised log lines.
 npm install        # esbuild, resedit/pe-library, sharp, jsdom (tests)
 npm run vendor     # fetch vendor/win/node.exe + vendor/engine/rclone.exe from the npm registry
 npm run icons      # render app/build/logo.svg → PNGs, .ico, site assets, social card
-SOURCE_DATE_EPOCH=1764806400 npm run build   # → dist/FreeDrive-1.2.3-Setup-win-x64.exe (+ .sha256)
+SOURCE_DATE_EPOCH=1764806400 npm run build            # → dist/FreeDrive-1.2.4-Setup-win-x64.exe (+ .sha256)
+SOURCE_DATE_EPOCH=1764806400 node scripts/build-portable.mjs   # → dist/FreeDrive-1.2.4-Portable-win-x64.zip
 # SOURCE_DATE_EPOCH pins the build stamp, so the same sources reproduce the same hash.
 # The build refuses to finish unless verifyPeLayout() passes: section table sorted by
 # RVA, no raw-data overlap, correct SizeOfImage, entry point inside a section.
@@ -314,8 +344,8 @@ refusing the image. Check these in order:
    Delete the old file and download 1.2.2+.
 2. **Is the download complete?** 117 MB truncates easily.
    ```powershell
-   (Get-Item .\FreeDrive-1.2.3-Setup-win-x64.exe).Length
-   certutil -hashfile .\FreeDrive-1.2.3-Setup-win-x64.exe SHA256
+   (Get-Item .\FreeDrive-1.2.4-Setup-win-x64.exe).Length
+   certutil -hashfile .\FreeDrive-1.2.4-Setup-win-x64.exe SHA256
    ```
    Expected size **117,498,880 bytes** (a workspace download may be `117,609,984` — the delivery
    layer appends a constant 111,104-byte trailer that Windows ignores; see

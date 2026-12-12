@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.2.4 — portable build + a logo that renders
+
+### Added
+- **Portable build.** `scripts/build-portable.mjs` produces `FreeDrive-<v>-Portable-win-x64.zip`
+  (60 MB): official `node.exe`, the bundled backend as `main.cjs`, `ui/`, `engine/rclone.exe.gz`,
+  and launchers (`FreeDrive.cmd`, a hidden-start `FreeDrive.vbs`, and `FreeDrive (debug).cmd` that
+  keeps a console open so errors are visible). No PE rewriting at all, so the Windows loader has
+  nothing to reject.
+- App support for it: `readAsset()` reads from `FREEDRIVE_HOME` when set, `paths.installDir` honours
+  the folder, `isInstalled()` treats a portable copy as installed, `installedExe()` returns the
+  launcher. Verified by booting the packaged tree: `/` 200, `/logo.png` 200, `/styles.css` 200.
+
+### Fixed
+- **Blank logo in Explorer / Start menu / shortcuts.** `make-icons.mjs` wrote PNG-compressed ICO
+  entries for every size; Windows only renders PNG at 256 px. Sizes 128→16 are now 32-bit DIBs
+  (BGRA + AND mask), 256 stays PNG.
+- **Blank logo in the dashboard.** The renderer used the SVG wrapper (base64 PNG inside SVG), which
+  some WebViews refuse to paint. The setup screen, brand mark and favicon now use a real `logo.png`,
+  shipped in `UI_FILES`, the SEA assets and the portable package.
+
+### Changed
+- Site download block offers the portable ZIP first, with a hash card for both artifacts and a note
+  that the ZIP is the answer when an `.exe` won't start.
+
 ## 1.2.3 — reproducible release
 
 - **Reproducible builds.** `build-windows.mjs` honours `SOURCE_DATE_EPOCH` for the version stamp;
