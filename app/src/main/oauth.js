@@ -31,6 +31,27 @@ const TOTAL_MS = 10 * 60 * 1000;
 
 const HINTS = [
   {
+    // Google retired rclone's shared OAuth client during 2026 — "Access blocked: This app is blocked"
+    // is what every user sees with the built-in ID now. There is no way around it from our side.
+    test: /access blocked|this app is blocked|has not completed the verification|app has not been verified|not verified by google|error 403: access_denied|error 400: invalid_request/i,
+    message:
+      'The provider blocked its shared app ID (Google retired rclone’s built-in Google Drive client in ' +
+      '2026). Use your own OAuth app: press “Create my own app ID”, follow the 4 steps, paste the client ' +
+      'ID + secret, then sign in again. A pasted token also works.',
+  },
+  {
+    test: /redirect_uri_mismatch|AADSTS50011|reply url|redirect uri/i,
+    message:
+      'The redirect URI of your OAuth app does not match. Add exactly http://127.0.0.1:53682/ ' +
+      '(Microsoft also accepts http://localhost:53682/) to the app and try again.',
+  },
+  {
+    test: /AADSTS65001|AADSTS65004|admin consent|need admin approval|consent_required/i,
+    message:
+      'This work/school account needs an administrator to approve the app (admin consent). Ask your IT ' +
+      'admin, or sign in with a personal Microsoft account.',
+  },
+  {
     test: /failed to start auth webserver|address already in use|bind: |only one usage of each socket address/i,
     message:
       `The sign-in port (${AUTH_PORT}) is already in use. Close other FreeDrive sign-in windows or any ` +
@@ -80,6 +101,21 @@ function describeFailure(stderr, exitCode) {
 }
 
 /** Kill every in-flight sign-in so the loopback port is free for the next attempt. */
+/**
+ * `rclone authorize` takes a custom app as **positional arguments** —
+ * `rclone authorize drive <client_id> <client_secret>` — not as `--client-id` flags, which rclone
+ * silently ignores. Getting this wrong is why "use your own app ID" appeared to do nothing.
+ */
+function authorizeArgs(type, { clientId = '', clientSecret = '', configPath = '', flags = [] } = {}) {
+  const id = String(clientId || '').trim();
+  const secret = String(clientSecret || '').trim();
+  const args = ['authorize', type, '--auth-no-open-browser'];
+  if (configPath) args.push('--config', configPath);
+  args.push(...flags);
+  if (id && secret) args.push(id, secret);
+  return args;
+}
+
 function cancelAll(reason = 'Sign-in was restarted.') {
   for (const job of [...jobs.values()]) {
     try { job.cancel(new Error(reason)); } catch { /* already gone */ }
@@ -87,7 +123,10 @@ function cancelAll(reason = 'Sign-in was restarted.') {
   jobs.clear();
 }
 
-function startOAuth(type, { extraArgs = [], onUrl = () => {}, onDone = () => {}, onError = () => {} } = {}) {
+function startOAuth(
+  type,
+  { clientId = '', clientSecret = '', extraArgs = [], onUrl = () => {}, onDone = () => {}, onError = () => {} } = {},
+) {
   const jobId = `oauth_${Date.now().toString(36)}`;
 
   // One sign-in at a time: two concurrent `rclone authorize` runs fight over the same fixed port.
@@ -107,7 +146,12 @@ function startOAuth(type, { extraArgs = [], onUrl = () => {}, onDone = () => {},
   // --auth-no-open-browser: we open the URL ourselves in a throw-away browser profile, so the
   // provider always offers the account chooser (this is how you add a *second* Google/Microsoft
   // account to FreeDrive).
-  const args = ['authorize', type, '--auth-no-open-browser', '--config', paths.rcloneConfig, ...extraArgs];
+  const args = authorizeArgs(type, {
+    clientId,
+    clientSecret,
+    configPath: paths.rcloneConfig,
+    flags: extraArgs,
+  });
   let child;
   try {
     child = spawn(binary, args, {
@@ -245,4 +289,4 @@ function parseToken(input) {
   return parsed;
 }
 
-module.exports = { startOAuth, cancelAll, parseToken, describeFailure, AUTH_PORT };
+module.exports = { startOAuth, cancelAll, parseToken, describeFailure, authorizeArgs, AUTH_PORT };

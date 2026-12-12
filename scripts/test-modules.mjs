@@ -104,6 +104,34 @@ check(
   /weird failure/.test(oauth.describeFailure('weird failure', 9)),
 );
 check('oauth exports a way to free the port', typeof oauth.cancelAll === 'function');
+check(
+  'a custom app ID is passed to rclone as positional arguments',
+  JSON.stringify(oauth.authorizeArgs('drive', { clientId: 'ID', clientSecret: 'SEC', configPath: 'c' })) ===
+    JSON.stringify(['authorize', 'drive', '--auth-no-open-browser', '--config', 'c', 'ID', 'SEC']),
+  oauth.authorizeArgs('drive', { clientId: 'ID', clientSecret: 'SEC', configPath: 'c' }).join(' '),
+);
+check(
+  'no custom app means no stray positional arguments',
+  oauth.authorizeArgs('drive', { configPath: 'c' }).length === 5,
+);
+check(
+  'half an app ID (id without secret) is not sent',
+  oauth.authorizeArgs('drive', { clientId: 'ID', configPath: 'c' }).length === 5,
+);
+check(
+  'blocked shared app ID is explained with a way out',
+  /own OAuth app|token/i.test(
+    oauth.describeFailure("Access blocked: This app's request is invalid", 1),
+  ),
+);
+check(
+  'redirect URI mismatch names the exact URI',
+  oauth.describeFailure('AADSTS50011: The redirect URI specified in the request does not match', 1).includes('53682'),
+);
+check(
+  'admin consent is named as admin consent',
+  /admin/i.test(oauth.describeFailure('AADSTS65001: consent required', 1)),
+);
 
 const mountsModule = require(path.join(dir, 'mounts.js'));
 for (const profile of ['turbo', 'balanced', 'data-saver']) {

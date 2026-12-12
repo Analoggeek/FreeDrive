@@ -1,5 +1,8 @@
 # Installer won't start — "This app can't run on your PC"
 
+> Sign-in problems (“access blocked”, “you do not have access”) are covered in
+> [signin-access-blocked.md](signin-access-blocked.md).
+
 “To find a version for your PC, check with the software publisher” is stock text in that dialog — it says
 nothing about the file's signature. The binary carries `CompanyName: Analoggeek`,
 `Product: FreeDrive by Analoggeek`, version and copyright; it is simply not code-signed.

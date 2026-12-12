@@ -8,7 +8,7 @@ const { run, launchDetached } = require('./util');
 const { log } = require('./store');
 const winsetup = require('./winsetup');
 
-const UI_FILES = ['index.html', 'styles.css', 'app.js', 'logo.png', 'logo.svg', 'favicon.ico', 'app-icon.png'];
+const UI_FILES = ['index.html', 'styles.css', 'brand-logos.js', 'app.js', 'logo.png', 'logo.svg', 'favicon.ico', 'app-icon.png'];
 
 function seaAvailable() {
   try {

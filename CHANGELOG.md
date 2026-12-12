@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.5.0 — “access blocked” fixed, official brand marks
+
+### Fixed
+- **Custom OAuth app IDs never reached rclone.** `rclone authorize` takes the client ID and secret as
+  *positional* arguments; FreeDrive was passing `--client-id`/`--client-secret` flags, which rclone
+  ignores — so “use your own app ID” silently did nothing. Now passed correctly, and a half-filled pair
+  is rejected.
+- **“Access blocked” explained.** Google retired rclone's shared Google Drive client in 2026; the UI now
+  names that, offers an own-app panel (console link, redirect URI, ID/secret fields) and the token
+  fallback. `AADSTS50011`/`redirect_uri_mismatch` and admin-consent failures get their own messages.
+
+### Added
+- **Official provider marks** (`brand-logos.js`, Simple Icons CC0): Google Drive/Photos, Dropbox, Box,
+  MEGA, Proton Drive, Yandex Cloud, iCloud, Backblaze, Google Cloud Storage, OpenStack Swift, Seafile,
+  Filen, Zoho, Microsoft OneDrive, Microsoft Azure, Amazon S3 — 17 of 33. The other 16 (consumer clouds
+  without an official catalogue entry, plus protocols) keep FreeDrive drawings.
+- `docs/signin-access-blocked.md` — per-provider walkthrough.
+
 ## 1.4.0 — complete badge coverage
 
 ### Added

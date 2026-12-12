@@ -91,6 +91,19 @@ try {
   check('every provider shows its own badge', logoCards.length === 33, `${logoCards.length}/33 badges`);
   const marks = new Set([...doc.querySelectorAll('.provider-card svg.p-logo')].map((svg) => svg.innerHTML.trim()));
   check('every badge is unique artwork', marks.size === 33, `${marks.size} distinct marks`);
+  const official = doc.querySelectorAll('.provider-card svg.p-logo[data-art="official"]').length;
+  const custom = doc.querySelectorAll('.provider-card svg.p-logo[data-art="custom"]').length;
+  check('official brand marks are used where they exist', official === 17, `${official} official`);
+  check('remaining providers keep a FreeDrive mark', custom === 16, `${custom} custom`);
+  check(
+    'official marks keep the brand colour',
+    doc.querySelector('.provider-card[data-provider="gdrive"] svg path')?.getAttribute('fill') === '#4285F4' &&
+      doc.querySelector('.provider-card[data-provider="dropbox"] svg path')?.getAttribute('fill') === '#0061FF',
+  );
+  check(
+    'near-black brand colours stay visible',
+    doc.querySelector('.provider-card[data-provider="filen"] svg path')?.getAttribute('fill') === 'currentColor',
+  );
   const cardProviderIds = [...doc.querySelectorAll('.provider-card')].map((c) => c.dataset.provider);
   check('no provider falls back to the generic glyph', cardProviderIds.every((id) => doc.querySelector(`.provider-card[data-provider="${id}"] svg.p-logo`)), `${cardProviderIds.length} ids`);
   check(
@@ -107,6 +120,20 @@ try {
   check('token fallback offered on the sign-in step', Boolean(doc.querySelector('.oauth-token textarea#oauth-token-input')));
   check('sign-in profile picker has a retry action', Boolean(doc.querySelector('[data-wizard="oauth"]')));
   check('sign-in step shows the provider ribbon with its badge', Boolean(doc.querySelector('.provider-ribbon svg.p-logo')));
+  check('own-app panel is offered for blocked sign-ins', Boolean(doc.querySelector('.oauth-app')));
+  check(
+    'own-app panel has client id + secret inputs bound to the wizard',
+    doc.querySelector('.oauth-app input[data-field="client_id"]') && doc.querySelector('.oauth-app input[data-field="client_secret"]'),
+  );
+  check(
+    'own-app panel lists the exact redirect URI',
+    doc.querySelector('.oauth-app')?.textContent.includes('http://127.0.0.1:53682/'),
+  );
+  // re-opening the panel must keep what the user typed (the render reads wizard.fields)
+  const appInput = doc.querySelector('.oauth-app input[data-field="client_id"]');
+  appInput.value = 'my-client-id.apps.googleusercontent.com';
+  appInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+  check('own-app inputs accept a pasted client id', appInput.value.endsWith('.apps.googleusercontent.com'));
 
   // Explore drive settings modal
   doc.querySelector('#modal-root .icon-btn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));

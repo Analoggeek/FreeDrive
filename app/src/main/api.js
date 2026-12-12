@@ -522,11 +522,16 @@ const handlers = {
     const jobId = `o_${Date.now().toString(36)}`;
     // Free the loopback port from any earlier attempt before spawning a new engine.
     try { oauth.cancelAll(); } catch { /* nothing running */ }
-    const extraArgs = [];
-    if (body.clientId) extraArgs.push('--client-id', String(body.clientId));
-    if (body.clientSecret) extraArgs.push('--client-secret', String(body.clientSecret));
+    // A custom OAuth app is passed to rclone as positional arguments (see oauth.authorizeArgs).
+    const clientId = String(body.clientId || '').trim();
+    const clientSecret = String(body.clientSecret || '').trim();
+    if (Boolean(clientId) !== Boolean(clientSecret)) {
+      throw fail('Enter both the client ID and the client secret (or leave both empty).', 'OAUTH_APP');
+    }
     oauth.startOAuth(provider.type, {
-      extraArgs,
+      clientId,
+      clientSecret,
+      extraArgs: [],
       onUrl: (url) => {
         // Open the consent page in a throw-away profile so the provider always
         // shows its account picker — required for a second Google/Microsoft account.
