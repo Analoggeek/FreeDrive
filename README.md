@@ -108,7 +108,7 @@ worked (a real drive letter, WinFsp, a one-file installer) and removing the ceil
 
 ## Install
 
-1. Download **`FreeDrive-1.2.2-Setup-win-x64.exe`** (~117 MB, self-contained) from
+1. Download **`FreeDrive-1.2.3-Setup-win-x64.exe`** (~117 MB, self-contained) from
    [Releases](https://github.com/Analoggeek/FreeDrive/releases/latest).
 2. Run it. Windows may warn that the publisher is unknown — the build is not code-signed. Compare the
    SHA-256 published with the release against your download, or
@@ -268,7 +268,7 @@ with sanitised log lines.
 npm install        # esbuild, resedit/pe-library, sharp, jsdom (tests)
 npm run vendor     # fetch vendor/win/node.exe + vendor/engine/rclone.exe from the npm registry
 npm run icons      # render app/build/logo.svg → PNGs, .ico, site assets, social card
-SOURCE_DATE_EPOCH=1764806400 npm run build   # → dist/FreeDrive-1.2.2-Setup-win-x64.exe (+ .sha256)
+SOURCE_DATE_EPOCH=1764806400 npm run build   # → dist/FreeDrive-1.2.3-Setup-win-x64.exe (+ .sha256)
 # SOURCE_DATE_EPOCH pins the build stamp, so the same sources reproduce the same hash.
 # The build refuses to finish unless verifyPeLayout() passes: section table sorted by
 # RVA, no raw-data overlap, correct SizeOfImage, entry point inside a section.
@@ -314,13 +314,13 @@ refusing the image. Check these in order:
    Delete the old file and download 1.2.2+.
 2. **Is the download complete?** 117 MB truncates easily.
    ```powershell
-   (Get-Item .\FreeDrive-1.2.2-Setup-win-x64.exe).Length
-   certutil -hashfile .\FreeDrive-1.2.2-Setup-win-x64.exe SHA256
+   (Get-Item .\FreeDrive-1.2.3-Setup-win-x64.exe).Length
+   certutil -hashfile .\FreeDrive-1.2.3-Setup-win-x64.exe SHA256
    ```
    Expected size **117,498,880 bytes** (a workspace download may be `117,609,984` — the delivery
    layer appends a constant 111,104-byte trailer that Windows ignores; see
    [docs/troubleshooting-install.md](docs/troubleshooting-install.md)), SHA-256
-   `cc1d9eca6481d096340efb768913ffea4018024a8bd6f09405bc744c58785ec2`.
+   `aadc1f2054291186be2ad323b308cd5ce84d7eefc65c28d8a6f57230690af64a`.
 3. **Is Windows 64-bit?** FreeDrive is x64 only — Node.js 22 has no 32-bit Windows build.
    ```powershell
    systeminfo | findstr /C:"System Type"
