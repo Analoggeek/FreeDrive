@@ -130,6 +130,14 @@ pause\r
 `,
 );
 
+// The shortcut needs a real .ico so Explorer draws the logo instead of a generic script glyph.
+const iconSource = path.join(root, 'app', 'build', 'icon.ico');
+if (fs.existsSync(iconSource)) {
+  fs.copyFileSync(iconSource, path.join(stage, 'FreeDrive.ico'));
+} else {
+  console.warn('  ! app/build/icon.ico missing — run `npm run icons` first (shortcut will use a default icon)');
+}
+
 fs.writeFileSync(
   path.join(stage, 'Create desktop shortcut.cmd'),
   `@echo off\r
@@ -139,7 +147,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^\r
   "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\\\\FreeDrive.lnk');" ^\r
   "$s.TargetPath='%HERE%FreeDrive.cmd';" ^\r
   "$s.WorkingDirectory='%HERE%';" ^\r
-  "$s.IconLocation='%HERE%ui\\\\app-icon.png';" ^\r
+  "$s.IconLocation='%HERE%FreeDrive.ico';" ^\r
   "$s.Description='FreeDrive by Analoggeek';" ^\r
   "$s.Save();" ^\r
   "Write-Host 'Shortcut created on the desktop.'"\r
