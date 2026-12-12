@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.2.7 — the application actually opens
+
+### Fixed
+- **1.2.6 started and exited immediately, showing nothing.** The SEA blob was generated from
+  `app/src/main/index.js` instead of an esbuild bundle, so the first `require('./paths')` failed — and a
+  GUI-subsystem process gives no console, hence no visible error. The clean builder now bundles the main
+  process into one CommonJS file before writing the blob.
+- **No more silent failures.** `main().catch()` and a failed first-run install now raise a Windows
+  message box (“FreeDrive could not start” / “FreeDrive setup failed”) containing the error and the log
+  folder. `winsetup.showFatalError()` falls back to `mshta` if PowerShell is unavailable.
+
+### Added
+- `scripts/test-sea.mjs` — builds a real single-file executable for the host platform with the same
+  bundle, assets and postject injection as the release, boots it headless and asserts `/`, `/logo.png`
+  and `/styles.css`. Runs in CI on Windows.
+- `--headless` (do not open a window) and `--no-install` (skip the first-run install step) flags, also
+  available as `FREEDRIVE_HEADLESS=1` / `FREEDRIVE_SKIP_SETUP=1`.
+
 ## 1.2.6 — a loader-clean installer
 
 ### Fixed

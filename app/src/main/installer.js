@@ -72,8 +72,8 @@ function installedExe() {
  * Does the app have to unpack itself before it can run?
  * A portable copy never does — it is launched from its own folder.
  */
-function needsSetup(info) {
-  if (paths.portable) return false;
+function needsSetup(info, { skip = false } = {}) {
+  if (skip || paths.portable) return false;
   if (!paths.isWindows) return false;
   return !isInstalled() || installedInfo()?.version !== info.version;
 }

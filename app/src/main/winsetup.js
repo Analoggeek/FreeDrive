@@ -26,12 +26,41 @@ function findBrowser() {
   return null;
 }
 
+/**
+ * Show a blocking message box even when the process has no console.
+ * A GUI-subsystem executable that dies on a missing file otherwise looks like "nothing happened".
+ */
+async function showFatalError(title, message) {
+  const body = String(message).slice(0, 1800);
+  try {
+    await powershell(
+      'Add-Type -AssemblyName System.Windows.Forms; ' +
+      `[System.Windows.Forms.MessageBox]::Show(${psQuote(body)}, ${psQuote(title)}, 'OK', 'Error') | Out-Null`,
+      { timeout: 120000 },
+    );
+    return true;
+  } catch { /* fall through */ }
+  try {
+    // mshta needs no PowerShell policy and no .NET assembly load.
+    const uri = `javascript:alert(${JSON.stringify(`${title}\n\n${body}`)})`;
+    launchDetached('mshta.exe', [uri]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Open the FreeDrive dashboard as its own window (Edge/Chrome app mode). */
 function openAppWindow(url, { profile = 'app', size = '1440,940' } = {}) {
   const browser = findBrowser();
   if (!browser) {
     // Last resort: the default browser in a normal tab.
-    return launchDetached('cmd.exe', ['/c', 'start', '', url]);
+    try {
+      return launchDetached('cmd.exe', ['/c', 'start', '', url]);
+    } catch (error) {
+      log('ui', `Could not open the dashboard: ${error.message}`);
+      return false;
+    }
   }
   const userDataDir = path.join(paths.browserProfile, profile);
   try {
@@ -344,6 +373,7 @@ async function lockDownFile(file) {
 }
 
 module.exports = {
+  showFatalError,
   findBrowser,
   openAppWindow,
   openAuthWindow,
