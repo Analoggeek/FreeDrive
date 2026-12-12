@@ -137,7 +137,7 @@ printed instead of swallowed.
 
 ### Installer .exe
 
-1. Download **`FreeDrive-1.2.8-Setup-win-x64.exe`** (~112 MB, self-contained) from
+1. Download **`FreeDrive-1.2.9-Setup-win-x64.exe`** (~112 MB, self-contained) from
    [Releases](https://github.com/Analoggeek/FreeDrive/releases/latest).
 2. Run it. Windows may warn that the publisher is unknown — the build is not code-signed. Compare the
    SHA-256 published with the release against your download, or
@@ -297,8 +297,8 @@ with sanitised log lines.
 npm install        # esbuild, resedit/pe-library, sharp, jsdom (tests)
 npm run vendor     # fetch vendor/win/node.exe + vendor/engine/rclone.exe from the npm registry
 npm run icons      # render app/build/logo.svg → PNGs, .ico, site assets, social card
-SOURCE_DATE_EPOCH=1764806400 npm run build            # → dist/FreeDrive-1.2.8-Setup-win-x64.exe (+ .sha256)
-SOURCE_DATE_EPOCH=1764806400 node scripts/build-portable.mjs   # → dist/FreeDrive-1.2.8-Portable-win-x64.zip
+SOURCE_DATE_EPOCH=1764806400 npm run build            # → dist/FreeDrive-1.2.9-Setup-win-x64.exe (+ .sha256)
+SOURCE_DATE_EPOCH=1764806400 node scripts/build-portable.mjs   # → dist/FreeDrive-1.2.9-Portable-win-x64.zip
 # SOURCE_DATE_EPOCH pins the build stamp, so the same sources reproduce the same hash.
 # The build refuses to finish unless verifyPeLayout() passes: section table sorted by
 # RVA, no raw-data overlap, correct SizeOfImage, entry point inside a section.
@@ -344,8 +344,8 @@ refusing the image. Check these in order:
    Delete the old file and download 1.2.2+.
 2. **Is the download complete?** 117 MB truncates easily.
    ```powershell
-   (Get-Item .\FreeDrive-1.2.8-Setup-win-x64.exe).Length
-   certutil -hashfile .\FreeDrive-1.2.8-Setup-win-x64.exe SHA256
+   (Get-Item .\FreeDrive-1.2.9-Setup-win-x64.exe).Length
+   certutil -hashfile .\FreeDrive-1.2.9-Setup-win-x64.exe SHA256
    ```
    Expected size **117,498,880 bytes** (a workspace download may be `117,609,984` — the delivery
    layer appends a constant 111,104-byte trailer that Windows ignores; see

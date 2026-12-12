@@ -193,6 +193,15 @@ const problems = [];
   const secDir = dirsOffset;
   if (buf.readUInt32LE(secDir + 32) || buf.readUInt32LE(secDir + 36)) problems.push('security directory is not empty');
 }
+{
+  // The SEA blob records each asset by name; if one is missing the installer would only fail later,
+  // on the user's machine, in the middle of setup.
+  const buf = fs.readFileSync(exePath);
+  for (const name of Object.keys(seaConfig.assets)) {
+    if (!buf.includes(Buffer.from(name, 'utf8'))) problems.push(`asset “${name}” is not inside the image`);
+  }
+}
+
 for (const problem of problems) console.error(`   ! ${problem}`);
 if (problems.length) {
   console.error('\nImage is not loadable — refusing to publish it.');

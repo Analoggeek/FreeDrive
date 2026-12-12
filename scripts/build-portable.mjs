@@ -192,10 +192,40 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^\r
   "Write-Host ('PowerShell   : ' + $PSVersionTable.PSVersion);" ^\r
   "$f=Join-Path '%HERE%' 'node.exe'; if(Test-Path $f){Write-Host ('node.exe     : ' + (& $f --version) + '  ' + [math]::Round((Get-Item $f).Length/1MB,1) + ' MB')}else{Write-Host 'node.exe     : MISSING — the archive did not extract completely'};" ^\r
   "$g=Join-Path '%HERE%' 'main.cjs'; if(Test-Path $g){Write-Host ('main.cjs     : ' + (Get-FileHash $g -Algorithm SHA256).Hash)}else{Write-Host 'main.cjs     : MISSING'};" ^\r
-  "$w=Get-Service -Name WinFsp -ErrorAction SilentlyContinue; if($w){Write-Host 'WinFsp       : installed'}else{Write-Host 'WinFsp       : not installed (FreeDrive offers to install it on first mount)'};"\r
+  "$w=Get-Service -Name WinFsp -ErrorAction SilentlyContinue; if($w){Write-Host 'WinFsp       : installed'}else{Write-Host 'WinFsp       : not installed (FreeDrive offers to install it on first mount)'};" ^\r
+  "$installed = Join-Path $env:LOCALAPPDATA 'Programs\\FreeDrive'; if (Test-Path $installed) { $j = Join-Path $installed 'install.json'; if (Test-Path $j) { Write-Host ('installed    : ' + (Get-Content $j -Raw | ConvertFrom-Json).version + '  (' + $installed + ')') } else { Write-Host ('installed    : present but never completed a setup  (' + $installed + ')') } } else { Write-Host 'installed    : none' };"\r
 echo.\r
 echo Copy this text if you need help: github.com/Analoggeek/FreeDrive/issues\r
 echo.\r
+pause\r
+`,
+);
+
+fs.writeFileSync(
+  path.join(stage, 'Remove old install.cmd'),
+  `@echo off\r
+setlocal\r
+echo ============================================\r
+echo  Remove a previous FreeDrive installation\r
+echo ============================================\r
+echo.\r
+echo This deletes:\r
+echo   %%LOCALAPPDATA%%\\Programs\\FreeDrive   (the installed copy and its old build)\r
+echo   the FreeDrive shortcuts and the uninstall entry\r
+echo Your cloud accounts, settings and logs in %%LOCALAPPDATA%%\\FreeDrive are NOT touched.\r
+echo.\r
+choice /c yn /m "Continue"
+if errorlevel 2 goto :done\r
+echo.\r
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^\r
+  "$dir = Join-Path $env:LOCALAPPDATA 'Programs\\FreeDrive';" ^\r
+  "if (Test-Path $dir) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue; Write-Host ('removed ' + $dir) } else { Write-Host 'no installed copy found' };" ^\r
+  "$lnk = @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'FreeDrive.lnk'), (Join-Path ([Environment]::GetFolderPath('Programs')) 'FreeDrive.lnk'));" ^\r
+  "foreach ($l in $lnk) { if (Test-Path $l) { Remove-Item -LiteralPath $l -Force -ErrorAction SilentlyContinue; Write-Host ('removed ' + $l) } };" ^\r
+  "Remove-Item 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FreeDrive' -Recurse -Force -ErrorAction SilentlyContinue;"\r
+echo.\r
+echo Done. Now start FreeDrive again with FreeDrive.cmd, or run the new Setup .exe.\r
+:done\r
 pause\r
 `,
 );
@@ -215,7 +245,8 @@ Other files:\r
   FreeDrive (debug).cmd        starts with a visible console — use this if\r
                                nothing seems to happen, it prints the error\r
   Create desktop shortcut.cmd  puts a shortcut on your desktop\r
-  Diagnose.cmd                 prints Windows version, architecture and file\r
+  Remove old install.cmd       deletes a previous installed copy and its shortcuts\r
+  Diagnose.cmd                 prints Windows version, architecture, file hashes\r
                                hashes — run it if FreeDrive will not start\r
 \r
 Requirements: 64-bit Windows 10 or 11. There is no 32-bit build.\r
