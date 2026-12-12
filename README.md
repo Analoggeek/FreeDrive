@@ -268,7 +268,10 @@ with sanitised log lines.
 npm install        # esbuild, resedit/pe-library, sharp, jsdom (tests)
 npm run vendor     # fetch vendor/win/node.exe + vendor/engine/rclone.exe from the npm registry
 npm run icons      # render app/build/logo.svg → PNGs, .ico, site assets, social card
-npm run build      # → dist/FreeDrive-1.2.2-Setup-win-x64.exe (+ .sha256)
+SOURCE_DATE_EPOCH=1764806400 npm run build   # → dist/FreeDrive-1.2.2-Setup-win-x64.exe (+ .sha256)
+# SOURCE_DATE_EPOCH pins the build stamp, so the same sources reproduce the same hash.
+# The build refuses to finish unless verifyPeLayout() passes: section table sorted by
+# RVA, no raw-data overlap, correct SizeOfImage, entry point inside a section.
 ```
 
 | Command | Purpose |
@@ -315,7 +318,7 @@ refusing the image. Check these in order:
    certutil -hashfile .\FreeDrive-1.2.2-Setup-win-x64.exe SHA256
    ```
    Expected size **117,498,880 bytes**, SHA-256
-   `3170666452e435f65b8c3e724ecf41a6336e01f5c1427fcaf0593ccd52003e22`.
+   `cc1d9eca6481d096340efb768913ffea4018024a8bd6f09405bc744c58785ec2`.
 3. **Is Windows 64-bit?** FreeDrive is x64 only — Node.js 22 has no 32-bit Windows build.
    ```powershell
    systeminfo | findstr /C:"System Type"
