@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.9 — say which build you are, and clean out the old one
+
+### Added
+- **`Remove old install.cmd`** in the portable package: deletes `%LOCALAPPDATA%\Programs\FreeDrive`, the
+  desktop/Start-menu shortcuts and the uninstall entry, leaving accounts, settings and logs alone.
+- **`Diagnose.cmd` reports the installed build** (`installed : 1.2.7 (…)`), including the
+  “present but never completed a setup” state left by a build that died mid-install.
+- Build guard: publishing fails unless every asset the installer reads (`ui/*`, `engine/rclone.exe.gz`,
+  `meta/version.json`, `icon/FreeDrive.ico`, notices) is present inside the image.
+
+### Changed
+- Dialog titles and the first log line carry the version and the executable path, so an old installed
+  copy can no longer be mistaken for the new download.
+
 ## 1.2.8 — setup finishes, and a static check that proves it
 
 ### Fixed

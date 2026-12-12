@@ -82,7 +82,13 @@ async function main() {
   ensureRuntimeDirs();
   store.load();
   store.openLog();
-  log('app', `FreeDrive starting (${argv.join(' ') || 'no flags'})`);
+  const bootInstaller = require('./installer');
+  const bootInfo = bootInstaller.buildInfo();
+  log(
+    'app',
+    `FreeDrive ${bootInfo.version} starting from ${process.execPath}` +
+    `${paths.portable ? ' (portable)' : ''} — flags: ${argv.join(' ') || 'none'}`,
+  );
 
   if (has('--uninstall')) return uninstallMode();
 
@@ -154,7 +160,7 @@ async function main() {
       // Do not die here: the dashboard is already open and every asset it needs is in this executable.
       log('app', `Install failed: ${error.message}`);
       await winsetup.showFatalError(
-        'FreeDrive setup could not finish',
+        `FreeDrive ${info.version} — setup could not finish`,
         `${error.message}\n\nFreeDrive will keep running from this file. It just will not have a Start-menu ` +
         `entry or a desktop shortcut until the install step succeeds.\n\nLog folder: ${paths.logDir}`,
       );
@@ -191,9 +197,11 @@ main().catch(async (error) => {
   const logHint = `\n\nLog folder: ${paths.logDir}`;
   try {
     const winsetup = require('./winsetup');
+    let version = 'unknown';
+    try { version = require('./installer').buildInfo().version; } catch { /* keep unknown */ }
     await winsetup.showFatalError(
-      'FreeDrive could not start',
-      `${error && error.message ? error.message : detail}${logHint}`,
+      `FreeDrive ${version} could not start`,
+      `${error && error.message ? error.message : detail}\n\nRunning from: ${process.execPath}${logHint}`,
     );
   } catch { /* nothing else we can do */ }
   process.exit(1);
