@@ -105,6 +105,18 @@ Dim shell, home, fso\r
 Set shell = CreateObject("WScript.Shell")\r
 Set fso = CreateObject("Scripting.FileSystemObject")\r
 home = fso.GetParentFolderName(WScript.ScriptFullName) & "\\"\r
+If Not fso.FileExists(home & "node.exe") Then\r
+  MsgBox "node.exe is missing from this folder." & vbCrLf & vbCrLf & _\r
+    "The archive did not extract completely. Unzip the whole folder again, or run Diagnose.cmd.", _\r
+    vbExclamation, "FreeDrive"\r
+  WScript.Quit 1\r
+End If\r
+If Not fso.FileExists(home & "main.cjs") Then\r
+  MsgBox "main.cjs is missing from this folder." & vbCrLf & vbCrLf & _\r
+    "The archive did not extract completely. Unzip the whole folder again.", _\r
+    vbExclamation, "FreeDrive"\r
+  WScript.Quit 1\r
+End If\r
 shell.Environment("PROCESS")("FREEDRIVE_HOME") = home\r
 shell.CurrentDirectory = home\r
 shell.Run """" & home & "node.exe"" """ & home & "main.cjs""", 0, False\r
@@ -115,6 +127,16 @@ fs.writeFileSync(
   path.join(stage, 'FreeDrive.cmd'),
   `@echo off\r
 rem Start FreeDrive without a console window.\r
+if /i "%PROCESSOR_ARCHITECTURE%"=="x86" if not defined PROCESSOR_ARCHITEW6432 (\r
+  echo.\r
+  echo   FreeDrive needs 64-bit Windows 10 or 11.\r
+  echo   This PC is running 32-bit Windows, so the bundled 64-bit runtime cannot start.\r
+  echo.\r
+  echo   Run "Diagnose.cmd" for details you can send to the developer.\r
+  echo.\r
+  pause\r
+  exit /b 1\r
+)\r
 start "" wscript.exe "%~dp0FreeDrive.vbs"\r
 `,
 );
@@ -156,6 +178,29 @@ pause\r
 );
 
 fs.writeFileSync(
+  path.join(stage, 'Diagnose.cmd'),
+  `@echo off\r
+setlocal\r
+set "HERE=%~dp0"\r
+echo ============================================\r
+echo  FreeDrive ${version} — environment report\r
+echo ============================================\r
+echo.\r
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^\r
+  "Write-Host ('Windows      : ' + (Get-CimInstance Win32_OperatingSystem).Caption + ' build ' + [Environment]::OSVersion.Version.Build);" ^\r
+  "Write-Host ('Architecture : ' + $env:PROCESSOR_ARCHITECTURE + ' (64-bit OS: ' + [Environment]::Is64BitOperatingSystem + ')');" ^\r
+  "Write-Host ('PowerShell   : ' + $PSVersionTable.PSVersion);" ^\r
+  "$f=Join-Path '%HERE%' 'node.exe'; if(Test-Path $f){Write-Host ('node.exe     : ' + (& $f --version) + '  ' + [math]::Round((Get-Item $f).Length/1MB,1) + ' MB')}else{Write-Host 'node.exe     : MISSING — the archive did not extract completely'};" ^\r
+  "$g=Join-Path '%HERE%' 'main.cjs'; if(Test-Path $g){Write-Host ('main.cjs     : ' + (Get-FileHash $g -Algorithm SHA256).Hash)}else{Write-Host 'main.cjs     : MISSING'};" ^\r
+  "$w=Get-Service -Name WinFsp -ErrorAction SilentlyContinue; if($w){Write-Host 'WinFsp       : installed'}else{Write-Host 'WinFsp       : not installed (FreeDrive offers to install it on first mount)'};"\r
+echo.\r
+echo Copy this text if you need help: github.com/Analoggeek/FreeDrive/issues\r
+echo.\r
+pause\r
+`,
+);
+
+fs.writeFileSync(
   path.join(stage, 'README.txt'),
   `FreeDrive ${version} — portable build (Windows 10/11 x64)\r
 =====================================================\r
@@ -170,6 +215,8 @@ Other files:\r
   FreeDrive (debug).cmd        starts with a visible console — use this if\r
                                nothing seems to happen, it prints the error\r
   Create desktop shortcut.cmd  puts a shortcut on your desktop\r
+  Diagnose.cmd                 prints Windows version, architecture and file\r
+                               hashes — run it if FreeDrive will not start\r
 \r
 Requirements: 64-bit Windows 10 or 11. There is no 32-bit build.\r
 \r
