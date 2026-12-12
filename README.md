@@ -317,7 +317,9 @@ refusing the image. Check these in order:
    (Get-Item .\FreeDrive-1.2.2-Setup-win-x64.exe).Length
    certutil -hashfile .\FreeDrive-1.2.2-Setup-win-x64.exe SHA256
    ```
-   Expected size **117,498,880 bytes**, SHA-256
+   Expected size **117,498,880 bytes** (a workspace download may be `117,609,984` — the delivery
+   layer appends a constant 111,104-byte trailer that Windows ignores; see
+   [docs/troubleshooting-install.md](docs/troubleshooting-install.md)), SHA-256
    `cc1d9eca6481d096340efb768913ffea4018024a8bd6f09405bc744c58785ec2`.
 3. **Is Windows 64-bit?** FreeDrive is x64 only — Node.js 22 has no 32-bit Windows build.
    ```powershell

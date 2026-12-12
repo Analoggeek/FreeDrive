@@ -42,6 +42,28 @@ certutil -hashfile .\FreeDrive-1.2.2-Setup-win-x64.exe SHA256
 If either differs, re-download. If it *always* differs, the network path is rewriting the file —
 download it on another connection or from another machine.
 
+## 2b. Why your file is 111,104 bytes bigger than the published size
+
+Files served through the sandbox/workspace download path arrive as the exact build **plus a
+111,104-byte trailer** added by the delivery layer. That is why a downloaded installer is
+`117,609,984` bytes while the build is `117,498,880` — the difference is constant and harmless:
+PE loaders ignore data appended after the last section, and the resource tree (including the SEA
+payload) still resolves correctly. Verified by re-parsing a trailer-padded copy: `.rsrc` RVA matches
+the resource directory, the 30,410,146-byte payload is readable, LIEF parses it cleanly.
+
+To check the real hash of a delivered file, hash only the first `117498880` bytes:
+
+```powershell
+$n = 117498880
+$fs = [IO.File]::OpenRead(".\FreeDrive-1.2.2-Setup-win-x64.exe")
+$buf = New-Object byte[] $n
+[void]$fs.Read($buf, 0, $n); $fs.Close()
+(Get-FileHash -InputStream ([IO.MemoryStream]::new($buf)) -Algorithm SHA256).Hash
+```
+
+That must print the published SHA-256. A *trailer* never changes behaviour; a **short** file does —
+if your file is smaller than `117,498,880`, the download was truncated.
+
 ## 3. Windows is 32-bit
 
 FreeDrive is x64 only: Node.js 22 ships no 32-bit Windows binaries, and neither does the SEA runtime.

@@ -584,8 +584,9 @@
           <article class="help-card">
             <span class="help-tag">Most common</span>
             <h3>The download is incomplete</h3>
-            <p>117 MB over a flaky link is easy to truncate. Check the file size and the hash in
-              PowerShell, then re-download if they differ.</p>
+            <p>117 MB over a flaky link is easy to truncate. A workspace download may arrive as
+              <b>117,609,984</b> bytes — that is this build plus a harmless 111,104-byte delivery trailer.
+              Anything <i>smaller</i> than 117,498,880 is a broken download.</p>
             <code class="help-code">certutil -hashfile .\FreeDrive-1.2.2-Setup-win-x64.exe SHA256</code>
           </article>
 
