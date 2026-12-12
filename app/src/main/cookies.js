@@ -1,7 +1,8 @@
 'use strict';
 
 const { MiniWebSocket } = require('./ws');
-const { sleep, log } = require('./util');
+const { sleep } = require('./util');
+const { log } = require('./store');
 const winsetup = require('./winsetup');
 
 /**

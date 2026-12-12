@@ -151,13 +151,14 @@ async function main() {
       process.exit(0);
       return;
     } catch (error) {
-      api.setSetup({ active: true, percent: 100, label: 'Setup failed', error: error.message });
+      // Do not die here: the dashboard is already open and every asset it needs is in this executable.
       log('app', `Install failed: ${error.message}`);
       await winsetup.showFatalError(
-        'FreeDrive setup failed',
-        `${error.message}\n\nYou can also use the portable build, which needs no install step.\n\nLog folder: ${paths.logDir}`,
+        'FreeDrive setup could not finish',
+        `${error.message}\n\nFreeDrive will keep running from this file. It just will not have a Start-menu ` +
+        `entry or a desktop shortcut until the install step succeeds.\n\nLog folder: ${paths.logDir}`,
       );
-      return;
+      api.setSetup({ active: false, percent: 100, label: 'Running without installing', error: error.message });
     }
   }
 

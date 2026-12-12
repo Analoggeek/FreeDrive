@@ -37,6 +37,9 @@ jobs:
       - name: Headless UI smoke test
         run: node scripts/test-ui.mjs
 
+      - name: Module contract checks
+        run: node scripts/test-modules.mjs
+
       - name: Portable mode checks
         run: node scripts/test-portable.mjs
 
