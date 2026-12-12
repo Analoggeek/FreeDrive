@@ -31,11 +31,11 @@ no information.
 
 The dialog has exactly four real causes.
 
-## 1. You are running an old build (fixed in 1.2.12)
+## 1. You are running an old build (fixed in 1.2.13)
 
 Every installer up to 1.2.5 rewrote the runtime: a resource editor for the icon, and our own SEA
 injector that dropped the 30 MB payload into `.rsrc` over the region the Authenticode directory still
-pointed at, with a checksum that no longer matched. 1.2.12 does none of that — stock `node.exe`,
+pointed at, with a checksum that no longer matched. 1.2.13 does none of that — stock `node.exe`,
 `postject`, subsystem and checksum fields only.
 
 Historically, from 1.0.0 to 1.2.1, the installer was produced by a hand-written PE injector that moved the `.rsrc`

@@ -70,6 +70,25 @@ check('ui assets come from disk', () => assert(result.indexBytes > 10000, `index
 check('logo is readable', () => assert(result.logoBytes > 1000, `logo.png was ${result.logoBytes} bytes`));
 check('meta/version.json is read from disk', () => assert(result.version === '0.0.0-test', `got ${result.version}`));
 
+
+// Shortcut helpers: a dead .lnk must be detectable so it can be replaced instead of confusing the user.
+const winsetupProbe = `
+const fs = require('node:fs');
+Object.defineProperty(process, 'platform', { value: 'win32' });
+process.env.USERPROFILE = ${JSON.stringify(home)};
+const w = require(${JSON.stringify(path.join(root, 'app', 'src', 'main', 'winsetup.js'))});
+const target = 'C:\\\\Users\\\\nobody\\\\AppData\\\\Local\\\\Programs\\\\FreeDrive\\\\FreeDrive.exe';
+const link = ${JSON.stringify(path.join(home, 'fake.lnk'))};
+fs.writeFileSync(link, Buffer.concat([Buffer.alloc(76, 0), Buffer.from(target, 'utf16le')]));
+process.stdout.write(JSON.stringify({
+  target: w.readShortcutTarget(link),
+  desktops: w.desktopPaths().then ? 'async' : 'sync',
+}));
+`;
+const shortcut = JSON.parse(execFileSync(process.execPath, ['-e', winsetupProbe], { encoding: 'utf8' }));
+check('reads the target out of a .lnk', () => assert(shortcut.target.endsWith('FreeDrive.exe'), shortcut.target));
+check('desktopPaths is available for multi-desktop installs', () => assert(shortcut.desktops === 'async', shortcut.desktops));
+
 fs.rmSync(home, { recursive: true, force: true });
 
 console.log(failures ? `\n${failures} portable check(s) failed` : '\nAll portable checks passed');

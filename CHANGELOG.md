@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.13 — shortcuts land on the desktop you look at
+
+### Fixed
+- **OneDrive-redirected Desktops were missed.** Only the first existing desktop folder was used, so the
+  shortcut could be created in `%USERPROFILE%\Desktop` while the visible desktop is `%OneDrive%\Desktop`.
+  `desktopPaths()` now writes to every existing desktop.
+- **Dead shortcuts are removed.** `readShortcutTarget()` parses the `.lnk` target; a `FreeDrive.lnk`
+  pointing at a deleted executable is deleted and re-created during install — that shortcut is what
+  produces “Windows cannot find …\FreeDrive.exe”.
+
 ## 1.2.12 — name the OS, and write the report for me
 
 ### Added

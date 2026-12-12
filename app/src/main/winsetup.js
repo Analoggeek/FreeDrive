@@ -327,20 +327,37 @@ async function writeShortcut(shortcutPath, target, args = '', icon = '', workdir
   }
 }
 
-async function desktopPath() {
+function desktopCandidates() {
   const home = process.env.USERPROFILE || '';
-  const candidates = [
-    path.join(home, 'Desktop'),
-    path.join(home, 'OneDrive', 'Desktop'),
-    path.join(process.env.OneDrive || '', 'Desktop'),
-  ].filter((candidate) => candidate && fs.existsSync(candidate));
+  const oneDrive = process.env.OneDrive || process.env.OneDriveConsumer || process.env.OneDriveCommercial || '';
+  const list = [];
+  if (oneDrive) list.push(path.join(oneDrive, 'Desktop'));
+  list.push(path.join(home, 'Desktop'));
+  list.push(path.join(home, 'OneDrive', 'Desktop'));
+  const unique = [...new Set(list.filter(Boolean))];
+  return unique.filter((candidate) => {
+    try { return fs.statSync(candidate).isDirectory(); } catch { return false; }
+  });
+}
+
+async function desktopPath() {
+  const candidates = desktopCandidates();
   if (candidates.length) return candidates[0];
+  const home = process.env.USERPROFILE || '';
   try {
     const res = await powershell("[Environment]::GetFolderPath('Desktop')", { timeout: 15000 });
     const value = res.stdout.trim();
     if (value && fs.existsSync(value)) return value;
   } catch { /* fall through */ }
   return path.join(home, 'Desktop');
+}
+
+/** A redirected Desktop and the classic one can both exist — put the shortcut where the user looks. */
+async function desktopPaths() {
+  const candidates = desktopCandidates();
+  if (candidates.length) return candidates;
+  const single = await desktopPath();
+  return single ? [single] : [];
 }
 
 async function startMenuPath() {
@@ -372,27 +389,61 @@ async function startupPath() {
   }
 }
 
+/**
+ * Best-effort .lnk target reader. The target path sits in the LinkInfo/relative-path structures as
+ * plain ASCII/UTF-16; scanning for a "X:\...\*.exe" run is enough to decide whether a shortcut is dead.
+ */
+function readShortcutTarget(link) {
+  try {
+    const raw = fs.readFileSync(link);
+    const ascii = raw.toString('latin1');
+    const unicode = raw.toString('utf16le');
+    const pattern = /[A-Za-z]:\\[^\u0000-\u001f"<>|*?]{2,240}?\.exe/;
+    const match = unicode.match(pattern) || ascii.match(pattern);
+    return match ? match[0] : '';
+  } catch {
+    return '';
+  }
+}
+
+function removeIfBroken(link) {
+  try {
+    if (!fs.existsSync(link)) return false;
+    const target = readShortcutTarget(link);
+    if (target && !fs.existsSync(target)) {
+      fs.rmSync(link, { force: true });
+      log('win', `Removed a shortcut that pointed at a missing file: ${link} -> ${target}`);
+      return true;
+    }
+  } catch { /* ignore */ }
+  return false;
+}
+
 async function createShortcuts(exePath, iconPath = '') {
   if (!paths.isWindows) return { ok: false, failures: [] };
   const failures = [];
-  const desktop = await desktopPath();
+  const made = [];
+  for (const desktop of await desktopPaths()) {
+    const link = path.join(desktop, 'FreeDrive.lnk');
+    removeIfBroken(link);
+    if (await writeShortcut(link, exePath, '', iconPath)) made.push(link);
+    else failures.push(desktop);
+  }
   const startMenu = await startMenuPath();
   if (startMenu) {
-    const made = await writeShortcut(path.join(startMenu, 'FreeDrive.lnk'), exePath, '', iconPath);
-    if (!made) failures.push(startMenu);
+    const link = path.join(startMenu, 'FreeDrive.lnk');
+    removeIfBroken(link);
+    if (await writeShortcut(link, exePath, '', iconPath)) made.push(link);
+    else failures.push(startMenu);
   }
-  if (desktop) {
-    const made = await writeShortcut(path.join(desktop, 'FreeDrive.lnk'), exePath, '', iconPath);
-    if (!made) failures.push(desktop);
-  }
-  return { ok: failures.length === 0, failures };
+  log('win', `Shortcuts written: ${made.length ? made.join(', ') : 'none'}`);
+  return { ok: failures.length === 0, failures, made };
 }
 
 async function removeShortcuts() {
   if (!paths.isWindows) return;
-  const desktop = await desktopPath();
+  const targets = (await desktopPaths()).map((desktop) => path.join(desktop, 'FreeDrive.lnk'));
   const startMenu = await startMenuPath();
-  const targets = [path.join(desktop, 'FreeDrive.lnk')];
   if (startMenu) targets.push(startMenu);
   for (const target of targets) {
     try {
@@ -493,6 +544,8 @@ module.exports = {
   removeUninstallEntry,
   lockDownFile,
   desktopPath,
+  desktopPaths,
+  readShortcutTarget,
   startMenuPath,
   WINFSP_URL,
 };
