@@ -195,6 +195,29 @@ async function install({ onProgress = () => {}, silent = false } = {}) {
   return { installDir: paths.installDir, version: info.version, warnings };
 }
 
+/**
+ * Re-create the desktop / Start-menu entry when both are gone (typical after a manual uninstall that
+ * left the folder, or an unzip-over-the-top install). Never touches an existing shortcut.
+ */
+async function ensureShortcuts() {
+  if (!paths.isWindows || paths.portable || !isInstalled()) return false;
+  const exe = installedExe();
+  if (!fs.existsSync(exe)) return false;
+  try {
+    const desktop = await winsetup.desktopPath();
+    const startMenu = await winsetup.startMenuPath();
+    const links = [path.join(desktop, 'FreeDrive.lnk'), startMenu ? path.join(startMenu, 'FreeDrive.lnk') : ''];
+    if (links.some((link) => link && fs.existsSync(link))) return false;
+    const icon = path.join(paths.installDir, 'FreeDrive.ico');
+    const result = await winsetup.createShortcuts(exe, fs.existsSync(icon) ? icon : '');
+    log('install', `Shortcuts restored (${result.ok ? 'ok' : 'partial'})`);
+    return result.ok;
+  } catch (error) {
+    log('install', `Could not restore shortcuts: ${error.message}`);
+    return false;
+  }
+}
+
 async function uninstall({ purge = false, silent = false } = {}) {
   log('install', 'Uninstalling FreeDrive');
   await winsetup.removeShortcuts();
@@ -221,6 +244,7 @@ async function uninstall({ purge = false, silent = false } = {}) {
 }
 
 module.exports = {
+  ensureShortcuts,
   needsSetup,
   readAsset,
   buildInfo,

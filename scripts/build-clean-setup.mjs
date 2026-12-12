@@ -122,7 +122,7 @@ console.log(`   blob ${human(blobSize)}`);
 
 /* 4 — copy the stock runtime, inject, patch two words --------------------------- */
 step('Injecting into a stock node.exe');
-const exeName = `FreeDrive-${version}-Setup-win-x64.exe`;
+const exeName = 'FreeDrive-Setup-win-x64.exe';   // stable: releases/latest/download/FreeDrive-Setup-win-x64.exe
 const exePath = path.join(distDir, exeName);
 fs.copyFileSync(path.join(root, 'vendor', 'win', 'node.exe'), exePath);
 // Run postject's CLI through node: execFileSync cannot start a .cmd shim on Windows.

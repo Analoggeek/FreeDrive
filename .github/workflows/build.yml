@@ -50,11 +50,13 @@ jobs:
         shell: pwsh
         run: |
           $exe = Get-ChildItem -Path dist -Filter 'FreeDrive-*-Setup-win-x64.exe' | Select-Object -First 1
+          if (-not $exe) { $exe = Get-ChildItem -Path dist -Filter 'FreeDrive-Setup-win-x64.exe' | Select-Object -First 1 }
           if (-not $exe) { throw 'No installer produced.' }
           if ($exe.Length -lt 100MB) { throw "Installer suspiciously small: $($exe.Length) bytes" }
           Write-Host "Installer: $($exe.Name) — $([math]::Round($exe.Length / 1MB, 1)) MB"
           Get-Content "$($exe.FullName).sha256"
           $zip = Get-ChildItem -Path dist -Filter 'FreeDrive-*-Portable-win-x64.zip' | Select-Object -First 1
+          if (-not $zip) { $zip = Get-ChildItem -Path dist -Filter 'FreeDrive-Portable-win-x64.zip' | Select-Object -First 1 }
           if (-not $zip) { throw 'No portable package produced.' }
           if ($zip.Length -lt 40MB) { throw "Portable package suspiciously small: $($zip.Length) bytes" }
           Write-Host "Portable: $($zip.Name) — $([math]::Round($zip.Length / 1MB, 1)) MB"
@@ -63,8 +65,8 @@ jobs:
         with:
           name: FreeDrive-Windows-x64
           path: |
-            dist/FreeDrive-*-Setup-win-x64.exe
-            dist/FreeDrive-*-Portable-win-x64.zip
+            dist/FreeDrive-Setup-win-x64.exe
+            dist/FreeDrive-Portable-win-x64.zip
             dist/*.sha256
 
       - name: Publish GitHub release
