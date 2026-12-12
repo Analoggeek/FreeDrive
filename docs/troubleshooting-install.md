@@ -30,14 +30,14 @@ Delete the old installer and download 1.2.2 or newer.
 117 MB over a flaky connection is easy to truncate, and a truncated PE fails exactly this way.
 
 ```powershell
-(Get-Item .\FreeDrive-1.2.2-Setup-win-x64.exe).Length
-certutil -hashfile .\FreeDrive-1.2.2-Setup-win-x64.exe SHA256
+(Get-Item .\FreeDrive-1.2.3-Setup-win-x64.exe).Length
+certutil -hashfile .\FreeDrive-1.2.3-Setup-win-x64.exe SHA256
 ```
 
 | | |
 |---|---|
 | Size | `117498880` bytes |
-| SHA-256 | `cc1d9eca6481d096340efb768913ffea4018024a8bd6f09405bc744c58785ec2` |
+| SHA-256 | `aadc1f2054291186be2ad323b308cd5ce84d7eefc65c28d8a6f57230690af64a` |
 
 If either differs, re-download. If it *always* differs, the network path is rewriting the file —
 download it on another connection or from another machine.
@@ -55,7 +55,7 @@ To check the real hash of a delivered file, hash only the first `117498880` byte
 
 ```powershell
 $n = 117498880
-$fs = [IO.File]::OpenRead(".\FreeDrive-1.2.2-Setup-win-x64.exe")
+$fs = [IO.File]::OpenRead(".\FreeDrive-1.2.3-Setup-win-x64.exe")
 $buf = New-Object byte[] $n
 [void]$fs.Read($buf, 0, $n); $fs.Close()
 (Get-FileHash -InputStream ([IO.MemoryStream]::new($buf)) -Algorithm SHA256).Hash

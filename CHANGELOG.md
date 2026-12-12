@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.3 — reproducible release
+
+- **Reproducible builds.** `build-windows.mjs` honours `SOURCE_DATE_EPOCH` for the version stamp;
+  two builds of the same source now hash identically (previously the stamp changed every run, so a
+  published hash could never match a rebuild).
+- **Clean-room rebuild** of the 1.2.2 tree: dependencies refetched, icons regenerated from
+  `app/build/logo-source.png`, installer rebuilt and re-verified (`✓ PE section table is loadable`).
+- **Documented the delivery trailer.** A workspace download is exactly 111,104 bytes larger than the
+  build (117,609,984 vs 117,498,880); a padded copy re-parses cleanly, so it is harmless. Anything
+  *smaller* than 117,498,880 is a truncated download.
+- Site, README and `docs/troubleshooting-install.md` bumped to 1.2.3 with the new SHA-256, plus a
+  PowerShell snippet that hashes just the 117,498,880-byte payload.
+
 ## 1.2.2 — the installer actually loads on Windows
 
 **This release fixes a bug that made every installer from 1.0.0 to 1.2.1 unlaunchable on Windows**
