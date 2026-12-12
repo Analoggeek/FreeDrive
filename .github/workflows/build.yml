@@ -77,3 +77,13 @@ jobs:
           } else {
             gh release create $tag $assets --title "FreeDrive $tag" --generate-notes
           }
+
+          # Publish the hashes of the artefacts this run produced — the site links to these files.
+          $nl = [Environment]::NewLine
+          $fence = ('`' * 3)
+          $base = if (Test-Path $notesFile) { (Get-Content $notesFile -Raw) } else { '' }
+          $sums = (Get-ChildItem -Path dist -Filter '*.sha256' | ForEach-Object { (Get-Content $_.FullName -Raw).Trim() }) -join $nl
+          $section = '## Checksums of the published binaries' + $nl + $nl + $fence + $nl + $sums + $nl + $fence + $nl
+          $out = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          ($base.TrimEnd() + $nl + $nl + $section) | Set-Content -Path $out -Encoding utf8
+          gh release edit $tag --notes-file $out
