@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.8 — setup finishes, and a static check that proves it
+
+### Fixed
+- **“Setup could not finish — log2 is not a function”.** `installer.js` (and `cookies.js`, `oauth.js`)
+  destructured `log` from `./util`, which exports no `log`, so it was `undefined` and the first progress
+  log threw `TypeError: log is not a function` (esbuild renames it `log2`). It only ever ran on Windows,
+  so no sandbox test could see it. All three now take `log` from `./store`.
+- A failed install no longer exits: the app reports the error, stays open and runs from the executable,
+  with assets read out of itself.
+
+### Added
+- `scripts/test-modules.mjs` — resolves every destructured `require('./…')` and every
+  `namespace.method(` call in `app/src/main`; fails if a name is missing. Wired into CI.
+
 ## 1.2.7 — the application actually opens
 
 ### Fixed

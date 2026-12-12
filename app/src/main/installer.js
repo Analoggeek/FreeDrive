@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { paths } = require('./paths');
-const { run, launchDetached, log } = require('./util');
+const { run, launchDetached } = require('./util');
+const { log } = require('./store');
 const winsetup = require('./winsetup');
 
 const UI_FILES = ['index.html', 'styles.css', 'app.js', 'logo.png', 'logo.svg', 'favicon.ico', 'app-icon.png'];

@@ -3,7 +3,7 @@
 const { spawn } = require('node:child_process');
 const { paths } = require('./paths');
 const engine = require('./engine');
-const { log } = require('./util');
+const { log } = require('./store');
 
 /**
  * Browser-based OAuth through `rclone authorize`.
