@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.11 — permanent download links, self-healing shortcuts
+
+### Changed
+- Release assets now use **stable names** — `FreeDrive-Setup-win-x64.exe`,
+  `FreeDrive-Portable-win-x64.zip` (+ `.sha256`) — and the site links to
+  `releases/latest/download/…`, which never points at a deleted or replaced release. The version lives
+  inside the file, the portable folder name and the release title.
+
+### Fixed
+- After a manual uninstall the leftover `FreeDrive.lnk` pointed at a deleted executable (“Windows cannot
+  find …”). Installing rewrites both shortcuts, and a start with no shortcut present re-creates them
+  once; `Diagnose.cmd` now reports `shortcuts : ok|BROKEN|none` with the target path.
+
 ## 1.2.10 — setup survives what used to stop it
 
 ### Fixed

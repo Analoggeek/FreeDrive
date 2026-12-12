@@ -25,7 +25,7 @@ const stage = path.join(workDir, `FreeDrive-${version}`);
 const uiDir = path.join(root, 'app', 'src', 'renderer');
 const nodeExe = path.join(root, 'vendor', 'win', 'node.exe');
 const rcloneExe = path.join(root, 'vendor', 'engine', 'rclone.exe');
-const zipPath = path.join(distDir, `FreeDrive-${version}-Portable-win-x64.zip`);
+const zipPath = path.join(distDir, 'FreeDrive-Portable-win-x64.zip');   // stable download name
 
 const human = (n) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 const step = (t) => console.log(`\n▸ ${t}`);
@@ -194,6 +194,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^\r
   "$g=Join-Path '%HERE%' 'main.cjs'; if(Test-Path $g){Write-Host ('main.cjs     : ' + (Get-FileHash $g -Algorithm SHA256).Hash)}else{Write-Host 'main.cjs     : MISSING'};" ^\r
   "$w=Get-Service -Name WinFsp -ErrorAction SilentlyContinue; if($w){Write-Host 'WinFsp       : installed'}else{Write-Host 'WinFsp       : not installed (FreeDrive offers to install it on first mount)'};" ^\r
   "$installed = Join-Path $env:LOCALAPPDATA 'Programs\\FreeDrive'; if (Test-Path $installed) { $j = Join-Path $installed 'install.json'; if (Test-Path $j) { Write-Host ('installed    : ' + (Get-Content $j -Raw | ConvertFrom-Json).version + '  (' + $installed + ')') } else { Write-Host ('installed    : present but never completed a setup  (' + $installed + ')') } } else { Write-Host 'installed    : none' };"\r
+  "$lnks = @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'FreeDrive.lnk'), (Join-Path ([Environment]::GetFolderPath('Programs')) 'FreeDrive.lnk')) | Where-Object { Test-Path $_ };" ^\r
+  "if (-not $lnks) { Write-Host 'shortcuts    : none' } else { foreach ($l in $lnks) { $t = (New-Object -ComObject WScript.Shell).CreateShortcut($l).TargetPath; if (Test-Path $t) { Write-Host ('shortcuts    : ok -> ' + $t) } else { Write-Host ('shortcuts    : BROKEN -> ' + $t) } } };\r
 echo.\r
 echo ---- what the last start reported ----------------------------\r
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^\r

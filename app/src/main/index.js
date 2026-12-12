@@ -208,6 +208,9 @@ async function main() {
     }
   }
   api.broadcast({ type: 'state-dirty' });
+
+  // A manual uninstall often leaves the folder but no shortcuts; restore them once, quietly.
+  if (!needsInstall && !background) installer.ensureShortcuts().catch(() => {});
 }
 
 main().catch(async (error) => {
