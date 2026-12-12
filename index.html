@@ -74,7 +74,7 @@
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Cloud storage drive mapper",
       "operatingSystem": "Windows 10, Windows 11",
-      "softwareVersion": "1.2.5",
+      "softwareVersion": "1.2.6",
       "fileFormat": "application/vnd.microsoft.portable-executable",
       "fileSize": "117MB",
       "license": "https://github.com/Analoggeek/FreeDrive/blob/main/LICENSE",
@@ -202,7 +202,7 @@
   <section class="hero">
     <div class="shell hero-grid">
       <div class="hero-copy">
-        <span class="badge reveal"><span class="dot"></span>v1.2.5 · Windows 10 &amp; 11 · by Analoggeek</span>
+        <span class="badge reveal"><span class="dot"></span>v1.2.6 · Windows 10 &amp; 11 · by Analoggeek</span>
 
         <h1 class="reveal">
           <span class="line">Your cloud,</span>
@@ -528,25 +528,25 @@
         <div class="download-glow" aria-hidden="true"></div>
 
         <div class="download-copy">
-          <span class="badge"><span class="dot"></span>Version 1.2.5 · unsigned build — checksums on the release page</span>
+          <span class="badge"><span class="dot"></span>Version 1.2.6 · unsigned build — checksums on the release page</span>
           <h2>Put your cloud on a drive letter<br /><span class="grad">in about two minutes.</span></h2>
           <p>Windows 10 &amp; 11, 64-bit. Installs per-user, no admin prompt, uninstalls cleanly. WinFsp is fetched on the first mount.</p>
 
           <div class="dl-actions">
-            <a class="btn primary" href="https://github.com/Analoggeek/FreeDrive/releases/download/v1.2.5/FreeDrive-1.2.5-Portable-win-x64.zip" rel="noreferrer">
+            <a class="btn primary" href="https://github.com/Analoggeek/FreeDrive/releases/download/v1.2.6/FreeDrive-1.2.6-Portable-win-x64.zip" rel="noreferrer">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11m0 0 4.2-4.2M12 14.5 7.8 10.3"/><path d="M4.5 16.5v2.2a1.8 1.8 0 0 0 1.8 1.8h11.4a1.8 1.8 0 0 0 1.8-1.8v-2.2"/></svg>
               Download portable ZIP
             </a>
-            <a class="btn ghost" href="https://github.com/Analoggeek/FreeDrive/releases/tag/v1.2.5" target="_blank" rel="noreferrer">
+            <a class="btn ghost" href="https://github.com/Analoggeek/FreeDrive/releases/tag/v1.2.6" target="_blank" rel="noreferrer">
               Installer .exe &amp; checksums
             </a>
           </div>
-          <p class="dl-file"><b>FreeDrive-1.2.5-Portable-win-x64.zip</b> · 62 MB — unzip anywhere, double-click <code>FreeDrive.cmd</code>. No installer, nothing to block.</p>
-          <p class="dl-file"><b>FreeDrive-1.2.5-Setup-win-x64.exe</b> · 118 MB · Windows 10 / 11 x64</p>
+          <p class="dl-file"><b>FreeDrive-1.2.6-Portable-win-x64.zip</b> · 62 MB — unzip anywhere, double-click <code>FreeDrive.cmd</code>. No installer, nothing to block.</p>
+          <p class="dl-file"><b>FreeDrive-1.2.6-Setup-win-x64.exe</b> · 118 MB · Windows 10 / 11 x64</p>
 
           <dl class="dl-meta">
             <div><dt>Size</dt><dd>117 MB</dd></div>
-            <div><dt>Version</dt><dd>1.2.5</dd></div>
+            <div><dt>Version</dt><dd>1.2.6</dd></div>
             <div><dt>Platform</dt><dd>Windows x64</dd></div>
             <div><dt>License</dt><dd>Proprietary</dd></div>
             <div><dt>Author</dt><dd>Analoggeek</dd></div>
@@ -556,15 +556,15 @@
         <aside class="download-aside">
           <div class="sha-card">
             <span class="sha-label">Portable ZIP · 61.7 MB</span>
-            <code class="sha-value">FreeDrive-1.2.5-Portable-win-x64.zip.sha256</code>
+            <code class="sha-value">FreeDrive-1.2.6-Portable-win-x64.zip.sha256</code>
             <p class="sha-hint">The checksum file sits next to the archive on the release page — compare it before
               you extract anything. Use this build whenever an .exe refuses to start.</p>
           </div>
           <div class="sha-card">
             <span class="sha-label">Installer .exe · 118 MB</span>
-            <code class="sha-value">FreeDrive-1.2.5-Setup-win-x64.exe.sha256</code>
+            <code class="sha-value">FreeDrive-1.2.6-Setup-win-x64.exe.sha256</code>
             <p class="sha-hint">Single self-contained file. Windows PowerShell:
-              <code>Get-FileHash .\FreeDrive-1.2.5-Setup-win-x64.exe</code></p>
+              <code>Get-FileHash .\FreeDrive-1.2.6-Setup-win-x64.exe</code></p>
           </div>
           <div class="licence-card">
             <span class="licence-tag">Proprietary license</span>
@@ -582,26 +582,28 @@
 
         <div class="help-grid">
           <article class="help-card fix">
-            <span class="help-tag">Fixed in 1.2.2</span>
+            <span class="help-tag">Fixed in 1.2.6</span>
             <h3>You are running an older build</h3>
-            <p>Builds 1.0.0–1.2.1 shipped with an out-of-order PE section table. Windows rejects that
-              image before a single line of FreeDrive runs. 1.2.2 fixed it — but if any .exe still
-              refuses, use the <b>portable ZIP</b> instead: it is plain files plus the official
-              <code>node.exe</code>, so there is nothing for the loader to reject.</p>
-            <p class="help-note">“Check with the software publisher” is fixed dialog text, not a verdict on the
-              signature: the file metadata already reads <b>CompanyName: Analoggeek</b>,
-              <b>Product: FreeDrive by Analoggeek</b>. The build is simply unsigned, so SmartScreen still calls
-              the publisher unknown.</p>
+            <p>Up to 1.2.5 the build rewrote <code>node.exe</code> before shipping it: our own SEA blob
+              injector and a resource editor for the icon and version block. The injector put the 30 MB
+              payload over the region the Authenticode directory still pointed at, and the checksum no
+              longer matched. Windows rejected the image before a single line of FreeDrive ran.</p>
+            <p>1.2.6 copies the official <code>node.exe</code> unchanged, lets <b>postject</b> — the tool
+              Node's own documentation uses — inject the payload, then touches exactly two fields:
+              subsystem → GUI and checksum → 0. Every resource Windows reads at load time is untouched.</p>
+            <p class="help-note">“Check with the software publisher” is stock dialog text, not a verdict on the
+              signature. The build is unsigned, so SmartScreen still calls the publisher unknown; the
+              FreeDrive logo lives on the shortcut and in the portable build rather than inside the image.</p>
           </article>
 
           <article class="help-card">
             <span class="help-tag">Most common</span>
             <h3>The download is incomplete</h3>
-            <p>118 MB over a flaky link is easy to truncate, and a half-written executable gives exactly this
+            <p>112 MB over a flaky link is easy to truncate, and a half-written executable gives exactly this
               dialog. Compare the hash with the one printed on the release page — or, after unzipping the
               portable build, run <b>Diagnose.cmd</b>: it prints your Windows version, architecture and the
               hashes of <code>node.exe</code> / <code>main.cjs</code>, and tells you if a file is missing.</p>
-            <code class="help-code">certutil -hashfile .\FreeDrive-1.2.5-Setup-win-x64.exe SHA256</code>
+            <code class="help-code">certutil -hashfile .\FreeDrive-1.2.6-Setup-win-x64.exe SHA256</code>
           </article>
 
           <article class="help-card">
