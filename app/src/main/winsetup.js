@@ -3,12 +3,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { paths } = require('./paths');
-const { run, powershell, launchDetached, psQuote } = require('./util');
+const { run, powershell, launchDetached, psQuote, lookupOnPath } = require('./util');
 const { log } = require('./store');
 
 const WINFSP_VERSION = '2.2.26323';
 const WINFSP_URL = `https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-${WINFSP_VERSION}.msi`;
 const WINFSP_PUBLISHER = 'WinFsp';
+const WINFSP_DOWNLOAD_URL = 'https://winfsp.dev/rel/';
+const WINFSP_WINGET_ID = 'WinFsp.WinFsp';
 
 const BROWSER_CANDIDATES = [
   path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
@@ -216,11 +218,69 @@ async function winfspStatus({ fresh = false } = {}) {
 }
 
 /** Download the official, signed WinFsp installer and let the user approve UAC. */
+/** Open the official WinFsp page — the manual escape hatch when elevation is refused. */
+async function openWinFspDownload() {
+  try {
+    launchDetached('cmd.exe', ['/c', 'start', '', WINFSP_DOWNLOAD_URL]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function describeMsiCode(code) {
+  const known = {
+    0: 'installed',
+    1602: 'the installer was cancelled',
+    1603: 'a fatal error occurred during installation',
+    1618: 'another installation is already running — close it and retry',
+    1625: 'Windows blocked the installation (policy)',
+    1633: 'this platform is not supported by the WinFsp package',
+    1641: 'installed (a restart is pending)',
+    3010: 'installed (a restart is required)',
+  };
+  return known[code] || null;
+}
+
+/**
+ * Install WinFsp. Three strategies, in the order most likely to succeed on a normal Windows 11 box:
+ *   1. winget (App Installer ships with Windows 11, handles its own elevation prompt)
+ *   2. the official signed MSI through msiexec -Verb RunAs (UAC prompt)
+ *   3. the same MSI without RunAs, for the case where FreeDrive is already elevated
+ */
 async function installWinFsp(onProgress = () => {}) {
   if (!paths.isWindows) throw new Error('WinFsp can only be installed on Windows.');
+  const current = await winfspStatus({ fresh: true });
+  if (current.installed) return current;
+
+  const failures = [];
+
+  // 1 — winget
+  const winget = lookupOnPath('winget.exe') || lookupOnPath('winget');
+  if (winget) {
+    onProgress({ phase: 'install', percent: 5, label: 'Installing WinFsp with winget' });
+    const result = await run(winget, [
+      'install', '--id', WINFSP_WINGET_ID, '--exact', '--silent',
+      '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity',
+    ], { timeout: 600000 });
+    const afterWinget = await winfspStatus({ fresh: true });
+    if (afterWinget.installed) {
+      log('winfsp', 'WinFsp installed through winget');
+      return afterWinget;
+    }
+    failures.push(`winget exited ${result.code}${result.stderr ? `: ${result.stderr.trim().split('\n').slice(-1)[0]}` : ''}`);
+    log('winfsp', `winget could not install WinFsp (${result.code})`);
+  }
+
+  // 2/3 — official MSI
   onProgress({ phase: 'download', percent: 0, label: 'Downloading WinFsp' });
   const res = await fetch(WINFSP_URL, { headers: { 'user-agent': 'FreeDrive' } });
-  if (!res.ok || !res.body) throw new Error('Could not download WinFsp (network blocked?).');
+  if (!res.ok || !res.body) {
+    throw new Error(
+      `Could not download the WinFsp installer (HTTP ${res.status}). ` +
+      `Install it manually from ${WINFSP_DOWNLOAD_URL} and press Install driver again.`,
+    );
+  }
   const total = Number(res.headers.get('content-length') || 0);
   const chunks = [];
   let received = 0;
@@ -236,29 +296,49 @@ async function installWinFsp(onProgress = () => {}) {
   onProgress({ phase: 'verify', percent: 100, label: 'Verifying the signature' });
   const check = await powershell(
     `$s = Get-AuthenticodeSignature -LiteralPath ${psQuote(msi)}; "$($s.Status)|$($s.SignerCertificate.Subject)"`,
-    { timeout: 30000 },
+    { timeout: 60000 },
   );
-  const [status, subject] = check.stdout.trim().split('|');
+  const [status, subject] = String(check.stdout).trim().split('|');
   if (status !== 'Valid' || !String(subject).includes(WINFSP_PUBLISHER)) {
-    throw new Error('The WinFsp installer signature could not be verified.');
+    log('winfsp', `Signature check: status=${status} subject=${subject}`);
+    throw new Error(
+      `The downloaded WinFsp installer failed its signature check (${status || 'unknown'}). ` +
+      `Download it yourself from ${WINFSP_DOWNLOAD_URL}, then press Install driver again.`,
+    );
   }
 
-  onProgress({ phase: 'install', percent: 100, label: 'Approve the Windows prompt to install the driver' });
-  const result = await powershell(
+  onProgress({ phase: 'install', percent: 100, label: 'Approve the Windows administrator prompt' });
+  const attempt = await powershell(
     [
-      `$p = Start-Process -FilePath msiexec.exe -ArgumentList '/i', ${psQuote(msi)}, '/qn', '/norestart' -Verb RunAs -Wait -PassThru`,
-      'if ($p) { $p.ExitCode } else { -1 }',
+      `$p = Start-Process -FilePath msiexec.exe -ArgumentList '/i', ${psQuote(msi)}, '/qn', '/norestart' -Verb RunAs -Wait -PassThru -ErrorAction Stop`,
+      'if ($p) { "code=$($p.ExitCode)" } else { "code=-1" }',
     ].join('; '),
-    { timeout: 300000 },
+    { timeout: 600000 },
   );
-  const code = Number(result.stdout.trim() || -1);
-  if (![0, 3010].includes(code)) {
-    throw new Error(code === -1 ? 'The WinFsp installation was cancelled.' : `WinFsp setup failed (code ${code}).`);
+  let code = Number((String(attempt.stdout).match(/code=(-?\d+)/) || [])[1] ?? -1);
+  if (attempt.code !== 0 && !Number.isFinite(code)) code = -1;
+
+  if (![0, 1641, 3010].includes(code)) {
+    // 3 — no RunAs: works when FreeDrive itself was started elevated.
+    const direct = await run('msiexec.exe', ['/i', msi, '/qn', '/norestart'], { timeout: 600000 });
+    if ([0, 1641, 3010].includes(direct.code)) code = direct.code;
+    else {
+      failures.push(`msiexec ${describeMsiCode(code) || `code ${code}`}`);
+    }
   }
-  try { fs.rmSync(msi, { force: true }); } catch { /* ignore */ }
-  log('winfsp', 'WinFsp installed');
-  winfspCache = { at: 0, value: null };
-  return winfspStatus({ fresh: true });
+
+  const after = await winfspStatus({ fresh: true });
+  if (after.installed) {
+    try { fs.rmSync(msi, { force: true }); } catch { /* ignore */ }
+    log('winfsp', 'WinFsp installed');
+    return after;
+  }
+
+  throw new Error(
+    `WinFsp could not be installed (${failures.join('; ') || 'the installer did not finish'}). ` +
+    `Approve the administrator prompt when Windows shows it, or install WinFsp once by hand from ` +
+    `${WINFSP_DOWNLOAD_URL} and then press Install driver again.`,
+  );
 }
 
 /* ---------------------------------------------------------- shell integration */
@@ -548,4 +628,6 @@ module.exports = {
   readShortcutTarget,
   startMenuPath,
   WINFSP_URL,
+  WINFSP_DOWNLOAD_URL,
+  openWinFspDownload,
 };

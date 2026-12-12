@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.14 — WinFsp install explains itself
+
+### Changed
+- `installWinFsp()` tries **winget** (Windows 11) → official signed MSI through `msiexec -Verb RunAs` →
+  the same MSI without elevation (when FreeDrive is already elevated), and re-checks the driver after
+  each attempt. MSI exit codes are translated (1602/1603/1618/1625/1633/1641/3010).
+- Failure messages name the reason, the MSI code and the manual route (`https://winfsp.dev/rel/`).
+
+### Added
+- **Download manually** button in the missing-driver banner (`POST /api/winfsp/download` opens the
+  official page), so a blocked elevation is no longer a dead end.
+- Driver errors stay on the banner instead of a toast that disappears.
+
 ## 1.2.13 — shortcuts land on the desktop you look at
 
 ### Fixed
