@@ -107,9 +107,12 @@ step('Injecting into a stock node.exe');
 const exeName = `FreeDrive-${version}-Setup-win-x64.exe`;
 const exePath = path.join(distDir, exeName);
 fs.copyFileSync(path.join(root, 'vendor', 'win', 'node.exe'), exePath);
+// Run postject's CLI through node: execFileSync cannot start a .cmd shim on Windows.
+const postjectCli = path.join(root, 'node_modules', 'postject', 'dist', 'cli.js');
+if (!fs.existsSync(postjectCli)) throw new Error(`postject CLI not found at ${postjectCli} — run npm install`);
 execFileSync(
-  path.join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'postject.cmd' : 'postject'),
-  [exePath, 'NODE_SEA_BLOB', seaConfig.output, '--sentinel-fuse', FUSE],
+  process.execPath,
+  [postjectCli, exePath, 'NODE_SEA_BLOB', seaConfig.output, '--sentinel-fuse', FUSE],
   { stdio: 'inherit' },
 );
 
