@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.2.6 — a loader-clean installer
+
+### Fixed
+- **“This app can't run on your PC”.** Cause: our own post-processing of `node.exe`. The SEA injector
+  appended the 30 MB payload into `.rsrc`, over the region the Authenticode directory still pointed
+  at, and the header checksum no longer matched the file (stored `0x0704e773` vs actual `0x0704e873`).
+  `scripts/build-clean-setup.mjs` now copies the official `node.exe`, injects with **postject**
+  (Node's documented tool), sets subsystem → GUI and checksum → 0, and clears the stale signature
+  directory. Nothing else is written.
+- The build refuses to publish unless the image passes structural checks: PE32+ x64, GUI subsystem,
+  zero checksum, empty security directory, aligned and ordered non-overlapping sections, raw data
+  inside EOF, `SizeOfImage` covering the last section, entry point inside the image.
+
+### Changed
+- `npm run build` is the clean builder; the old resource-patching pipeline stays available as
+  `npm run build:patched` for reference only.
+- The executable no longer carries the icon/version resource (that is what broke it). `installer.js`
+  unpacks `icon/FreeDrive.ico` and the desktop/Start-menu shortcuts use it, so the logo is on what
+  you click.
+
 ## 1.2.5 — detect the failure instead of explaining it
 
 ### Added

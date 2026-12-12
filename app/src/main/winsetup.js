@@ -270,16 +270,16 @@ async function startupPath() {
   return res.stdout.trim();
 }
 
-async function createShortcuts(exePath) {
+async function createShortcuts(exePath, iconPath = '') {
   if (!paths.isWindows) return;
   const desktop = await desktopPath();
   const startMenu = await startMenuPath();
   if (startMenu) {
     await powershell(`New-Item -ItemType Directory -Force -Path ${psQuote(startMenu)} | Out-Null`, { timeout: 15000 });
-    await powershell(shortcutScript(path.join(startMenu, 'FreeDrive.lnk'), exePath), { timeout: 20000 });
+    await powershell(shortcutScript(path.join(startMenu, 'FreeDrive.lnk'), exePath, '', iconPath), { timeout: 20000 });
   }
   if (desktop) {
-    await powershell(shortcutScript(path.join(desktop, 'FreeDrive.lnk'), exePath), { timeout: 20000 });
+    await powershell(shortcutScript(path.join(desktop, 'FreeDrive.lnk'), exePath, '', iconPath), { timeout: 20000 });
   }
 }
 

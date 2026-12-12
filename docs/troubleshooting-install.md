@@ -9,7 +9,7 @@ it appears, so no amount of reinstalling or permission fiddling fixes it.
 
 ## 0. Skip the question entirely: use the portable build
 
-`FreeDrive-1.2.5-Portable-win-x64.zip` (60 MB) contains **no executable of ours at all** — just the
+`FreeDrive-1.2.6-Portable-win-x64.zip` (60 MB) contains **no executable of ours at all** — just the
 official, unmodified `node.exe`, our code as `main.cjs`, the dashboard files, the engine archive and a
 `.cmd` launcher. The loader therefore has nothing to validate, so this failure cannot happen.
 
@@ -31,9 +31,14 @@ no information.
 
 The dialog has exactly four real causes.
 
-## 1. You are running an old build (fixed in 1.2.2)
+## 1. You are running an old build (fixed in 1.2.6)
 
-Every installer from 1.0.0 to 1.2.1 was produced by a hand-written PE injector that moved the `.rsrc`
+Every installer up to 1.2.5 rewrote the runtime: a resource editor for the icon, and our own SEA
+injector that dropped the 30 MB payload into `.rsrc` over the region the Authenticode directory still
+pointed at, with a checksum that no longer matched. 1.2.6 does none of that — stock `node.exe`,
+`postject`, subsystem and checksum fields only.
+
+Historically, from 1.0.0 to 1.2.1, the installer was produced by a hand-written PE injector that moved the `.rsrc`
 section to the end of the image but left its header record in its old slot. The section table ended
 up **out of VirtualAddress order**:
 

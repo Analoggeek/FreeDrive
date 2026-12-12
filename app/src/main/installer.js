@@ -158,9 +158,17 @@ async function install({ onProgress = () => {}, silent = false } = {}) {
     fs.writeFileSync(path.join(paths.installDir, 'THIRD_PARTY_NOTICES.md'), notice);
   } catch { /* notices are best effort */ }
 
+  // The executable itself carries Node's icon (its resources are left untouched so Windows always
+  // accepts the image), so shortcuts point at a real .ico unpacked next to it.
+  let iconPath = '';
+  try {
+    iconPath = path.join(paths.installDir, 'FreeDrive.ico');
+    fs.writeFileSync(iconPath, readAsset('icon/FreeDrive.ico'));
+  } catch { iconPath = ''; }
+
   onProgress({ phase: 'register', percent: 76, label: 'Registering with Windows' });
   await winsetup.writeUninstallEntry(installedExe(), info.version);
-  if (!silent) await winsetup.createShortcuts(installedExe());
+  if (!silent) await winsetup.createShortcuts(installedExe(), iconPath);
 
   onProgress({ phase: 'done', percent: 100, label: 'FreeDrive is ready' });
   log('install', `Installed FreeDrive ${info.version} to ${paths.installDir}`);
