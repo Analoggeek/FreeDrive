@@ -187,7 +187,7 @@ echo  FreeDrive ${version} — environment report\r
 echo ============================================\r
 echo.\r
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^\r
-  "Write-Host ('Windows      : ' + (Get-CimInstance Win32_OperatingSystem).Caption + ' build ' + [Environment]::OSVersion.Version.Build);" ^\r
+  "$os = [Environment]::OSVersion.Version; $ok = ($os.Major -ge 10); Write-Host ('Windows      : ' + (Get-CimInstance Win32_OperatingSystem).Caption + ' build ' + $os.Build + '  ' + $(if($ok){'supported'}else{'NOT SUPPORTED - FreeDrive needs Windows 10 or 11'}));" ^\r
   "Write-Host ('Architecture : ' + $env:PROCESSOR_ARCHITECTURE + ' (64-bit OS: ' + [Environment]::Is64BitOperatingSystem + ')');" ^\r
   "Write-Host ('PowerShell   : ' + $PSVersionTable.PSVersion);" ^\r
   "$f=Join-Path '%HERE%' 'node.exe'; if(Test-Path $f){Write-Host ('node.exe     : ' + (& $f --version) + '  ' + [math]::Round((Get-Item $f).Length/1MB,1) + ' MB')}else{Write-Host 'node.exe     : MISSING — the archive did not extract completely'};" ^\r
@@ -205,7 +205,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^\r
   "$l = Get-ChildItem $d -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1;" ^\r
   "if ($l) { Write-Host ''; Write-Host ('log tail: ' + $l.FullName); Get-Content $l.FullName | Select-Object -Last 12 }"\r
 echo.\r
-echo Copy this text if you need help: github.com/Analoggeek/FreeDrive/issues\r
+echo Saving the same information to freedrive-report.txt ...\r
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^\r
+  "$out = Join-Path '%HERE%' 'freedrive-report.txt';" ^\r
+  "$lines = @('FreeDrive report', ('date: ' + (Get-Date).ToString('s')), ('windows: ' + (Get-CimInstance Win32_OperatingSystem).Caption + ' build ' + [Environment]::OSVersion.Version.Build), ('release: ' + [Environment]::OSVersion.Version.ToString()), ('arch: ' + $env:PROCESSOR_ARCHITECTURE + ' 64bitOS=' + [Environment]::Is64BitOperatingSystem), ('powershell: ' + $PSVersionTable.PSVersion), ('here: ' + '%HERE%'));" ^\r
+  "$e = Join-Path $env:LOCALAPPDATA 'FreeDrive\\logs\\last-error.txt'; if (Test-Path $e) { $lines += ''; $lines += '--- last-error.txt ---'; $lines += (Get-Content $e) };" ^\r
+  "$d = Join-Path $env:LOCALAPPDATA 'FreeDrive\\logs'; $l = Get-ChildItem $d -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($l) { $lines += ''; $lines += ('--- log tail: ' + $l.Name + ' ---'); $lines += (Get-Content $l.FullName | Select-Object -Last 15) };" ^\r
+  "Set-Content -Path $out -Value $lines -Encoding utf8; Write-Host ('written: ' + $out)"\r
+echo.\r
+echo Send freedrive-report.txt (it is in this folder) if you need help:\r
+echo github.com/Analoggeek/FreeDrive/issues\r
 echo.\r
 pause\r
 `,
