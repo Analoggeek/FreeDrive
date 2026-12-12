@@ -659,6 +659,25 @@ code { font-family: var(--mono); font-size: 11.5px; padding: 1px 5px; border-rad
 .provider-ribbon strong { display: block; font-size: 13.5px; }
 .provider-ribbon small { color: var(--text-dim); font-size: 11.5px; }
 
+/* “Use your own app ID” — the fix for blocked shared app IDs */
+.oauth-app {
+  margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-md);
+  border: 1px solid var(--border); background: rgba(139, 92, 246, 0.05);
+}
+.oauth-app[open] { background: rgba(139, 92, 246, 0.08); }
+.oauth-app summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-dim); }
+.oauth-app summary:hover { color: var(--text); }
+.oauth-app .app-note {
+  margin: 8px 0 6px; font-size: 11.5px; line-height: 1.55;
+  color: var(--text-dim); border-left: 2px solid var(--accent-3); padding-left: 8px;
+}
+.oauth-app .app-steps { margin: 8px 0 8px 16px; padding: 0; font-size: 11.5px; line-height: 1.6; color: var(--text-dim); }
+.oauth-app .app-steps li { margin-bottom: 3px; }
+.oauth-app .app-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.oauth-app .app-field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--text-faint); }
+.oauth-app .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+@media (max-width: 720px) { .oauth-app .app-fields { grid-template-columns: 1fr; } }
+
 /* Token fallback inside the sign-in step */
 .oauth-token { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-md);
   border: 1px solid var(--border); background: rgba(255, 255, 255, 0.02); }

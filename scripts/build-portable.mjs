@@ -60,7 +60,7 @@ console.log(`main.cjs ${human(fs.statSync(path.join(stage, 'main.cjs')).size)}`)
 
 /* ------------------------------------------------------------------- assets */
 step('Copying assets');
-const uiFiles = ['index.html', 'styles.css', 'app.js', 'logo.png', 'logo.svg', 'favicon.ico', 'app-icon.png'];
+const uiFiles = ['index.html', 'styles.css', 'brand-logos.js', 'app.js', 'logo.png', 'logo.svg', 'favicon.ico', 'app-icon.png'];
 for (const file of uiFiles) {
   const from = path.join(uiDir, file);
   if (fs.existsSync(from)) fs.copyFileSync(from, path.join(stage, 'ui', file));

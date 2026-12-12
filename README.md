@@ -344,6 +344,19 @@ docs/                 release notes, Hindi quick start
 
 ## Troubleshooting
 
+### Sign-in says “access is blocked” / “you do not have access”
+
+The provider is refusing rclone's **shared** app ID, not you. Google retired it during 2026, and
+Microsoft tenants often require admin consent. FreeDrive now checks for your own OAuth app first-class:
+
+1. Sign-in step → **“Sign-in says access is blocked? Use your own app ID”**.
+2. Follow the 4–5 steps for that provider, paste the **client ID** + **secret**, press
+   **Save & sign in again**. Redirect URI is always `http://127.0.0.1:53682/`.
+3. No console access at all? Use **“Use a token instead”**: run `rclone authorize "drive"` anywhere,
+   paste the block between `--->` and `<---`.
+
+Full walkthrough per provider: [docs/signin-access-blocked.md](docs/signin-access-blocked.md).
+
 ### "This app can't run on your PC" when the installer starts
 
 This dialog appears **before** any FreeDrive code runs, so it is never an app bug — it is Windows

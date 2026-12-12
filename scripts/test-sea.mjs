@@ -52,6 +52,7 @@ check('bundle built', fs.statSync(bundle).size > 50_000);
 const assets = {
   'ui/index.html': path.join(root, 'app', 'src', 'renderer', 'index.html'),
   'ui/styles.css': path.join(root, 'app', 'src', 'renderer', 'styles.css'),
+  'ui/brand-logos.js': path.join(root, 'app', 'src', 'renderer', 'brand-logos.js'),
   'ui/app.js': path.join(root, 'app', 'src', 'renderer', 'app.js'),
   'ui/logo.png': path.join(root, 'app', 'src', 'renderer', 'logo.png'),
   'meta/version.json': null,

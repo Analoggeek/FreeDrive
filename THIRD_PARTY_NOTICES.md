@@ -36,6 +36,16 @@ the following third-party open-source components, which remain under their own l
 - FreeDrive's interface is rendered by the Edge (Chromium) installation that ships with Windows 10 and 11,
   in application mode. No Microsoft code is redistributed.
 
+## Provider marks
+
+The official provider marks in `app/src/renderer/brand-logos.js` come from **Simple Icons**
+(<https://simpleicons.org>), released under the **CC0 1.0 Universal** public-domain dedication — no
+attribution is required, and it is given here anyway. Microsoft OneDrive, Microsoft Azure and Amazon S3
+are taken from the `simple-icons@9` catalogue because those marks were withdrawn from later releases.
+Providers without an official Simple Icons mark (pCloud, TeraBox, PikPak, Jottacloud, Koofr, Storj,
+Internxt, 1fichier, OpenDrive, Ulož.to) and the generic protocol icons (WebDAV, SFTP, FTP, SMB, HTTP,
+local folder) are FreeDrive's own drawings, not vendor artwork.
+
 ## Provider names
 
 Google Drive, OneDrive, Dropbox, MEGA, TeraBox, pCloud, Box, Proton Drive, PikPak, Amazon S3, Backblaze B2,

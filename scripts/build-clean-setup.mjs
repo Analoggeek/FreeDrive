@@ -48,7 +48,7 @@ function copyTree(from, to) {
   }
 }
 copyTree(path.join(root, 'app', 'src', 'renderer'), path.join(assetsDir, 'ui'));
-for (const name of ['index.html', 'styles.css', 'app.js', 'logo.png', 'app-icon.png', 'favicon.ico', 'logo.svg']) {
+for (const name of ['index.html', 'styles.css', 'brand-logos.js', 'app.js', 'logo.png', 'app-icon.png', 'favicon.ico', 'logo.svg']) {
   const file = path.join(assetsDir, 'ui', name);
   if (!fs.existsSync(file)) console.warn(`   ! ui/${name} missing`);
 }
@@ -102,6 +102,7 @@ const seaConfig = {
     Object.entries({
       'ui/index.html': path.join(assetsDir, 'ui', 'index.html'),
       'ui/styles.css': path.join(assetsDir, 'ui', 'styles.css'),
+      'ui/brand-logos.js': path.join(assetsDir, 'ui', 'brand-logos.js'),
       'ui/app.js': path.join(assetsDir, 'ui', 'app.js'),
       'ui/logo.png': path.join(assetsDir, 'ui', 'logo.png'),
       'ui/app-icon.png': path.join(assetsDir, 'ui', 'app-icon.png'),

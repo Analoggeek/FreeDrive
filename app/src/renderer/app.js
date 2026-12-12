@@ -238,11 +238,30 @@ const PROVIDER_LOGOS = {
       <path fill="#FFD166" d="M7 6.8h2.4v6.6c0 1 .5 1.6 1.4 1.6s1.4-.6 1.4-1.6V6.8h2.4v6.8c0 2.4-1.5 3.6-3.8 3.6S7 16 7 13.6z"/>`,
   };
 
-/** Inline `<svg>` for a provider, or an empty string when we only have the generic glyph. */
+/** Brand colours close to black would disappear on the dark UI — fall back to the text colour. */
+function visibleBrandColor(hex) {
+  const clean = String(hex || '').replace(/^#/, '');
+  if (!/^[0-9a-f]{6}$/i.test(clean)) return 'currentColor';
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(clean.slice(i, i + 2), 16) / 255);
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum < 0.14 ? 'currentColor' : `#${clean}`;
+}
+
+/**
+ * Inline `<svg>` for a provider.
+ *
+ * Priority: the **official** brand glyph from `brand-logos.js` (Simple Icons, CC0) → FreeDrive's own
+ * drawing for providers with no official mark → empty string, so callers can fall back to the glyph
+ * sprite. `data-art` tells tests (and us) which one was used.
+ */
 function providerLogoSvg(id) {
+  const brand = typeof window !== 'undefined' && window.FD_BRAND_LOGOS ? window.FD_BRAND_LOGOS[id] : null;
+  if (brand && brand.path) {
+    return `<svg class="p-logo p-logo-official" viewBox="0 0 24 24" data-art="official" aria-hidden="true" focusable="false"><path fill="${visibleBrandColor(brand.hex)}" d="${brand.path}"/></svg>`;
+  }
   const markup = PROVIDER_LOGOS[id];
   if (!markup) return '';
-  return `<svg class="p-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${markup}</svg>`;
+  return `<svg class="p-logo" viewBox="0 0 24 24" data-art="custom" aria-hidden="true" focusable="false">${markup}</svg>`;
 }
 
 const glyphFor = (drive) => drive.provider?.glyph || 'cloud';
@@ -777,6 +796,113 @@ function fieldHtml(field, value, prefix = 'field') {
   </div>`;
 }
 
+/* OAuth app consoles — where a user creates their own client ID when the shared one is blocked. */
+const OAUTH_APP_HELP = {
+  gdrive: {
+    label: 'Google Cloud Console',
+    url: 'https://console.cloud.google.com/apis/credentials',
+    redirect: 'http://127.0.0.1:53682/',
+    steps: [
+      'Open Google Cloud Console → create (or pick) a project.',
+      'APIs & Services → Library → enable “Google Drive API”.',
+      'OAuth consent screen → External → add your own Gmail as a Test user.',
+      'Credentials → Create credentials → OAuth client ID → type “Desktop app”.',
+      'Paste the client ID and secret below, then press Open sign-in.',
+    ],
+    note: 'Google retired rclone’s shared Google Drive client in 2026, so “Access blocked” is expected until you use your own app.',
+  },
+  gphotos: {
+    label: 'Google Cloud Console',
+    url: 'https://console.cloud.google.com/apis/credentials',
+    redirect: 'http://127.0.0.1:53682/',
+    steps: [
+      'Create a project, then enable “Photos Library API”.',
+      'OAuth consent screen → External → add your Gmail as a Test user.',
+      'Credentials → Create credentials → OAuth client ID → “Desktop app”.',
+      'Paste the client ID and secret below, then press Open sign-in.',
+    ],
+  },
+  onedrive: {
+    label: 'Azure app registrations',
+    url: 'https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',
+    redirect: 'http://localhost:53682/',
+    steps: [
+      'App registrations → New registration (accounts in any org + personal).',
+      'Authentication → Add a platform → “Mobile and desktop applications”.',
+      'Add redirect URI http://localhost:53682/ (exactly).',
+      'Certificates & secrets → New client secret → copy the value.',
+      'Paste the Application (client) ID and the secret below.',
+    ],
+    note: 'A work/school account may also need an administrator to consent once.',
+  },
+  dropbox: {
+    label: 'Dropbox App Console',
+    url: 'https://www.dropbox.com/developers/apps',
+    redirect: 'http://127.0.0.1:53682/',
+    steps: [
+      'Create app → Scoped access → Full Dropbox.',
+      'Permissions → tick files.metadata.*, files.content.*, sharing.* → Submit.',
+      'Settings → Redirect URIs → add http://127.0.0.1:53682/ → Add.',
+      'Copy the App key and App secret below.',
+    ],
+  },
+  box: {
+    label: 'Box Developer Console',
+    url: 'https://app.box.com/developers/console',
+    redirect: 'http://127.0.0.1:53682/',
+    steps: [
+      'Create app → Custom App → User Authentication (OAuth 2.0).',
+      'Configuration → add redirect URI http://127.0.0.1:53682/.',
+      'Copy the Client ID and Client Secret below.',
+    ],
+  },
+  pcloud: {
+    label: 'pCloud app console',
+    url: 'https://docs.pcloud.com/my_apps/',
+    redirect: 'http://127.0.0.1:53682/',
+    steps: [
+      'Create an app in the pCloud console (redirect URI http://127.0.0.1:53682/).',
+      'Copy the client ID and client secret below.',
+    ],
+  },
+};
+
+const OAUTH_APP_DEFAULT = {
+  label: 'the provider’s developer console',
+  url: '',
+  redirect: 'http://127.0.0.1:53682/',
+  steps: [
+    'Create an OAuth app for this provider.',
+    'Add http://127.0.0.1:53682/ as an allowed redirect URI.',
+    'Paste the client ID and secret below, then press Open sign-in.',
+  ],
+};
+
+function oauthAppHelp(provider) {
+  const help = OAUTH_APP_HELP[provider.id] || OAUTH_APP_DEFAULT;
+  const field = (key, label, type = 'text') => {
+    const def = provider.fields.find((f) => f.key === key);
+    return `<label class="app-field"><span>${label}</span>
+      <input class="input" type="${type}" data-field="${key}" autocomplete="off" spellcheck="false"
+        placeholder="${esc(def?.placeholder || '')}" value="${esc(state.wizard.fields?.[key] || '')}" /></label>`;
+  };
+  return `<details class="oauth-app" ${state.wizard.oauth?.state === 'error' ? 'open' : ''}>
+    <summary>Sign-in says “access is blocked”? Use your own app ID</summary>
+    ${help.note ? `<p class="app-note">${esc(help.note)}</p>` : ''}
+    <ol class="app-steps">${help.steps.map((step) => `<li>${esc(step)}</li>`).join('')}</ol>
+    <p class="muted small">Redirect URI: <code>${esc(help.redirect)}</code>
+      <button class="btn small ghost" data-wizard="copy-redirect" data-redirect="${esc(help.redirect)}">Copy</button></p>
+    <div class="app-fields">
+      ${field('client_id', 'Client ID')}
+      ${field('client_secret', 'Client secret', 'password')}
+    </div>
+    <div class="row-actions">
+      ${help.url ? `<button class="btn small" data-wizard="oauth-console" data-url="${esc(help.url)}">Open ${esc(help.label)}</button>` : ''}
+      <button class="btn small primary" data-wizard="oauth">Save &amp; sign in again</button>
+    </div>
+  </details>`;
+}
+
 function detailsStepHtml() {
   const wizard = state.wizard;
   const provider = providerById(wizard.providerId);
@@ -815,7 +941,8 @@ function detailsStepHtml() {
           <div class="row-actions">
             <button class="btn small primary" data-wizard="oauth-token">Use this token</button>
           </div>
-        </details>`
+        </details>
+        ${oauthAppHelp(provider)}`
       : provider.auth === 'cookie'
         ? `<div class="oauth-box">
             <span class="oauth-icon">${wizard.cookie.state === 'waiting' ? '<svg class="spin"><use href="#i-loader"/></svg>' : wizard.cookie.state === 'done' ? '<svg><use href="#i-check"/></svg>' : '<svg><use href="#i-key"/></svg>'}</span>
@@ -1353,6 +1480,21 @@ function bindGlobalEvents() {
         } catch (error) {
           wizard.oauth = { state: 'error', message: error.message, token: null, url: null };
           renderWizard();
+        }
+        return;
+      }
+      if (kind === 'oauth-console') {
+        const url = wizardAction.dataset.url;
+        if (url) api('POST', '/api/signin/open', { url }).catch((error) => toast('error', 'Could not open the page', error.message));
+        return;
+      }
+      if (kind === 'copy-redirect') {
+        const text = wizardAction.dataset.redirect || 'http://127.0.0.1:53682/';
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => toast('ok', 'Redirect URI copied', 'Paste it into the provider’s redirect URI field.'),
+            () => toast('error', 'Could not copy', text),
+          );
         }
         return;
       }
