@@ -110,7 +110,8 @@ check('compare rows', doc.querySelectorAll('#compare .ct-row').length === 12, `$
 check('faq items', doc.querySelectorAll('#faq details').length === 6);
 check('hero 3D panels', doc.querySelectorAll('.scene .panel').length === 3);
 check('steps', doc.querySelectorAll('#how .step').length === 3);
-check('marquee duplicated for seamless loop', doc.querySelectorAll('.marquee-track span').length === 60, `${doc.querySelectorAll('.marquee-track span').length}`);
+check('marquee duplicated for seamless loop', doc.querySelectorAll('.marquee-track span').length === 66, `${doc.querySelectorAll('.marquee-track span').length}`);
+check('all 33 provider chips carry a badge', doc.querySelectorAll('.marquee-track .pchip svg').length === 66, `${doc.querySelectorAll('.marquee-track .pchip svg').length} badges`);
 
 // reveal fallback: without IntersectionObserver in jsdom everything must show
 const revealed = doc.querySelectorAll('.reveal.in').length;

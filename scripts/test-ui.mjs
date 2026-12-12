@@ -89,6 +89,10 @@ try {
   check('provider grid rendered', doc.querySelectorAll('.provider-card').length === 33, `${doc.querySelectorAll('.provider-card').length} providers`);
   const logoCards = [...doc.querySelectorAll('.provider-card')].filter((c) => c.querySelector('svg.p-logo'));
   check('every provider shows its own badge', logoCards.length === 33, `${logoCards.length}/33 badges`);
+  const marks = new Set([...doc.querySelectorAll('.provider-card svg.p-logo')].map((svg) => svg.innerHTML.trim()));
+  check('every badge is unique artwork', marks.size === 33, `${marks.size} distinct marks`);
+  const cardProviderIds = [...doc.querySelectorAll('.provider-card')].map((c) => c.dataset.provider);
+  check('no provider falls back to the generic glyph', cardProviderIds.every((id) => doc.querySelector(`.provider-card[data-provider="${id}"] svg.p-logo`)), `${cardProviderIds.length} ids`);
   check(
     'drive-card marks available for known providers',
     ['gdrive', 'onedrive', 'dropbox', 'box', 'pcloud', 'mega', 'terabox', 'protondrive', 'pikpak', 's3', 'smb', 'webdav', 'sftp', 'iclouddrive']
@@ -102,6 +106,7 @@ try {
   check('wizard step 2 form', doc.querySelectorAll('.form-grid .field').length > 0);
   check('token fallback offered on the sign-in step', Boolean(doc.querySelector('.oauth-token textarea#oauth-token-input')));
   check('sign-in profile picker has a retry action', Boolean(doc.querySelector('[data-wizard="oauth"]')));
+  check('sign-in step shows the provider ribbon with its badge', Boolean(doc.querySelector('.provider-ribbon svg.p-logo')));
 
   // Explore drive settings modal
   doc.querySelector('#modal-root .icon-btn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
