@@ -99,7 +99,10 @@ if (fs.existsSync(noticeFile)) {
 
 const buildInfo = {
   version,
-  build: new Date().toISOString().slice(0, 19).replace('T', ' '),
+  // Reproducible: honour SOURCE_DATE_EPOCH so two builds of the same source hash identically.
+  build: new Date(
+    (process.env.SOURCE_DATE_EPOCH ? Number(process.env.SOURCE_DATE_EPOCH) : Date.now() / 1000) * 1000,
+  ).toISOString().slice(0, 19).replace('T', ' '),
   node: process.versions.node,
   engine: 'rclone (npm rclone-static-win32)',
 };

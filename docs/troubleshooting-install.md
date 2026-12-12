@@ -37,7 +37,7 @@ certutil -hashfile .\FreeDrive-1.2.2-Setup-win-x64.exe SHA256
 | | |
 |---|---|
 | Size | `117498880` bytes |
-| SHA-256 | `3170666452e435f65b8c3e724ecf41a6336e01f5c1427fcaf0593ccd52003e22` |
+| SHA-256 | `cc1d9eca6481d096340efb768913ffea4018024a8bd6f09405bc744c58785ec2` |
 
 If either differs, re-download. If it *always* differs, the network path is rewriting the file —
 download it on another connection or from another machine.
