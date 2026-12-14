@@ -40,6 +40,9 @@ jobs:
       - name: Module contract checks
         run: node scripts/test-modules.mjs
 
+      - name: Install / upgrade / uninstall pipeline
+        run: node scripts/test-install.mjs
+
       - name: Portable mode checks
         run: node scripts/test-portable.mjs
 

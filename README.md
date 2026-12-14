@@ -344,6 +344,16 @@ docs/                 release notes, Hindi quick start
 
 ## Troubleshooting
 
+### Updating over an old install, or removing without a restart
+
+The Setup executable **updates in place**: it asks the running copy to quit (so drives unmount), waits
+for the file locks, retries every write, and parks a still-locked `FreeDrive.exe` instead of silently
+leaving the old build behind. Your drives, tokens and cache in `%LOCALAPPDATA%\FreeDrive` are kept.
+
+Uninstalling no longer needs a PC restart: the app closes itself and any leftover engine, then a
+self-deleting script retries the folder deletion once a second for up to 40 seconds.
+Details: [docs/upgrade-and-uninstall.md](docs/upgrade-and-uninstall.md).
+
 ### Sign-in says “access is blocked” / “you do not have access”
 
 The provider is refusing rclone's **shared** app ID, not you. Google retired it during 2026, and

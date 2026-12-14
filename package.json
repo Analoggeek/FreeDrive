@@ -1,6 +1,6 @@
 {
   "name": "freedrive",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "description": "FreeDrive \u2014 mount unlimited cloud drives as real Windows drive letters.",
@@ -13,7 +13,10 @@
     "test:portable": "node scripts/test-portable.mjs",
     "build:patched": "node scripts/build-windows.mjs",
     "test:sea": "node scripts/test-sea.mjs",
-    "test:modules": "node scripts/test-modules.mjs"
+    "test:modules": "node scripts/test-modules.mjs",
+    "test:install": "node scripts/test-install.mjs",
+    "test:ui": "node scripts/test-ui.mjs",
+    "test:site": "node scripts/test-site.mjs"
   },
   "devDependencies": {
     "esbuild": "0.27.1",

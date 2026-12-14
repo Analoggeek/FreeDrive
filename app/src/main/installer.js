@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const { paths } = require('./paths');
-const { run, launchDetached } = require('./util');
+const { launchDetached } = require('./util');
 const { log } = require('./store');
 const winsetup = require('./winsetup');
 
@@ -69,6 +69,62 @@ function installedExe() {
   return path.join(paths.installDir, 'FreeDrive.exe');
 }
 
+/* ------------------------------------------------------------ locked-file handling
+ *
+ * Windows refuses to replace or delete a file another process has open: EBUSY/EPERM/EACCES. On a real
+ * PC that is almost always the previous FreeDrive.exe, a browser window it spawned, or an engine
+ * (rclone.exe) still serving a mount. Retrying after closing those processes is what turns “install
+ * didn't work / PC restart karna pada” into a normal upgrade.
+ */
+const RETRYABLE = new Set(['EBUSY', 'EPERM', 'EACCES', 'ENOTEMPTY', 'EEXIST', 'UNKNOWN']);
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function withRetry(label, action, { attempts = 20, delayMs = 300 } = {}) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await action();
+    } catch (error) {
+      lastError = error;
+      // Only lock-type failures are worth waiting for; a missing source or a full disk is not.
+      if (!RETRYABLE.has(error.code)) throw error;
+      if (attempt === attempts) break;
+      if (attempt === 3) log('install', `${label}: file is locked (${error.code}) — waiting for the other process to let go`);
+      await sleep(delayMs);
+    }
+  }
+  throw lastError;
+}
+
+function safeReadDir(dir) {
+  try {
+    return fs.readdirSync(dir);
+  } catch {
+    return [];
+  }
+}
+
+function writeFileRetry(file, data) {
+  return withRetry(`write ${path.basename(file)}`, () => fs.writeFileSync(file, data));
+}
+
+function copyFileRetry(from, to) {
+  return withRetry(`copy ${path.basename(to)}`, () => fs.copyFileSync(from, to));
+}
+
+async function removePathRetry(target) {
+  if (!fs.existsSync(target)) return;
+  try {
+    await withRetry(`delete ${path.basename(target)}`, () => fs.rmSync(target, { recursive: true, force: true }), {
+      attempts: 8,
+      delayMs: 250,
+    });
+  } catch (error) {
+    log('install', `Could not delete ${target}: ${error.code || error.message}`);
+  }
+}
+
 /**
  * Does the app have to unpack itself before it can run?
  * A portable copy never does — it is launched from its own folder.
@@ -96,9 +152,35 @@ function isInstalled() {
  */
 async function install({ onProgress = () => {}, silent = false } = {}) {
   const info = buildInfo();
-  onProgress({ phase: 'prepare', percent: 2, label: 'Preparing FreeDrive' });
+  const previous = installedInfo();
+  const upgrading = Boolean(previous && previous.version !== info.version);
+  onProgress({
+    phase: 'prepare',
+    percent: 2,
+    label: upgrading ? `Updating FreeDrive ${previous.version} → ${info.version}` : 'Preparing FreeDrive',
+  });
   fs.mkdirSync(paths.installDir, { recursive: true });
   fs.mkdirSync(paths.engineDir, { recursive: true });
+
+  // An upgrade that runs while the old copy is open fails on every file it touches — close it first,
+  // and clear any half-removed leftovers from an earlier attempt.
+  if (previous || isInstalled()) {
+    try {
+      const quit = await winsetup.requestGracefulQuit({});
+      if (quit.graceful) log('install', 'Previous copy closed itself — drives were unmounted first');
+    } catch (error) {
+      log('install', `Graceful quit failed: ${error.message}`);
+    }
+    try {
+      const closed = await winsetup.stopRunningApp({ excludePid: process.pid });
+      if (closed.stopped.length) log('install', `Closed ${closed.stopped.length} running copy of FreeDrive before updating`);
+    } catch (error) {
+      log('install', `Could not close the running copy: ${error.message}`);
+    }
+  }
+  for (const leftover of safeReadDir(paths.installDir)) {
+    if (/\.old-[a-z0-9]+$/i.test(leftover)) await removePathRetry(path.join(paths.installDir, leftover));
+  }
 
   const uiDir = path.join(paths.installDir, 'ui');
   fs.mkdirSync(uiDir, { recursive: true });
@@ -107,7 +189,7 @@ async function install({ onProgress = () => {}, silent = false } = {}) {
     step += 1;
     onProgress({ phase: 'ui', percent: 5 + Math.round((step / UI_FILES.length) * 15), label: 'Installing interface' });
     try {
-      fs.writeFileSync(path.join(uiDir, file), readAsset(`ui/${file}`));
+      await writeFileRetry(path.join(uiDir, file), readAsset(`ui/${file}`));
     } catch (error) {
       if (file === 'favicon.ico' || file === 'app-icon.png') continue;
       throw error;
@@ -134,19 +216,32 @@ async function install({ onProgress = () => {}, silent = false } = {}) {
     if (raw) {
       onProgress({ phase: 'engine', percent: 40, label: 'Unpacking the storage engine' });
       const unpacked = zlib.gunzipSync(raw);
-      fs.writeFileSync(`${engineTarget}.tmp`, unpacked);
-      fs.renameSync(`${engineTarget}.tmp`, engineTarget);
+      await writeFileRetry(`${engineTarget}.tmp`, unpacked);
+      await withRetry('replace the storage engine', () => fs.renameSync(`${engineTarget}.tmp`, engineTarget));
     }
   }
 
   onProgress({ phase: 'shortcuts', percent: 62, label: 'Creating shortcuts' });
   // Copy ourselves to a stable location so shortcuts survive moving the setup file.
   const self = process.execPath;
-  if (path.resolve(self) !== path.resolve(installedExe())) {
+  const target = installedExe();
+  if (path.resolve(self) !== path.resolve(target)) {
     try {
-      fs.copyFileSync(self, installedExe());
+      await copyFileRetry(self, target);
     } catch (error) {
-      log('install', `Could not copy the executable: ${error.message}`);
+      // Still locked: Windows does allow renaming a running executable, so park the old one and put
+      // the new build in its place. The parked file is removed on the next install.
+      let recovered = false;
+      try {
+        const parked = `${target}.old-${Date.now().toString(36)}`;
+        fs.renameSync(target, parked);
+        await copyFileRetry(self, target);
+        log('install', `Replaced a locked executable (old copy parked as ${path.basename(parked)})`);
+        recovered = true;
+      } catch (renameError) {
+        log('install', `Could not copy the executable: ${error.message}; rename fallback failed: ${renameError.message}`);
+      }
+      if (!recovered) throw new Error(`The installed FreeDrive.exe could not be replaced (${error.code || error.message}). Close FreeDrive and run setup again.`);
     }
   }
 
@@ -190,9 +285,22 @@ async function install({ onProgress = () => {}, silent = false } = {}) {
     }
   }
 
-  onProgress({ phase: 'done', percent: 100, label: 'FreeDrive is ready' });
-  log('install', `Installed FreeDrive ${info.version} to ${paths.installDir}${warnings.length ? ` (${warnings.length} warning(s))` : ''}`);
-  return { installDir: paths.installDir, version: info.version, warnings };
+  onProgress({
+    phase: 'done',
+    percent: 100,
+    label: upgrading ? `FreeDrive ${info.version} is ready` : 'FreeDrive is ready',
+  });
+  log(
+    'install',
+    `${upgrading ? `Upgraded ${previous.version} → ${info.version}` : `Installed ${info.version}`} in ${paths.installDir}` +
+      `${warnings.length ? ` (${warnings.length} warning(s))` : ''}`,
+  );
+  return {
+    installDir: paths.installDir,
+    version: info.version,
+    warnings,
+    upgradedFrom: upgrading ? previous.version : null,
+  };
 }
 
 /**
@@ -223,27 +331,51 @@ async function uninstall({ purge = false, silent = false } = {}) {
   await winsetup.removeShortcuts();
   await winsetup.removeUninstallEntry();
   await winsetup.setStartWithWindows(false, installedExe());
+
+  // Open files are the only reason a removal ever needed a restart: close every other FreeDrive and
+  // any engine that was started from this folder before deleting anything.
+  try {
+    await winsetup.requestGracefulQuit({ waitMs: 8000 });
+  } catch { /* the hard stop below covers it */ }
+  try {
+    const closed = await winsetup.stopRunningApp({ excludePid: process.pid });
+    if (closed.stopped.length) log('install', `Closed ${closed.stopped.length} running copy before removal`);
+    if (closed.remaining.length) log('install', `Still running: ${closed.remaining.join(', ')} — the removal script will retry`);
+  } catch (error) {
+    log('install', `Could not close running copies: ${error.message}`);
+  }
+  try {
+    await winsetup.stopStrayEngines({ installDir: paths.installDir });
+  } catch (error) {
+    log('install', `Could not stop leftover engines: ${error.message}`);
+  }
+
   const target = paths.installDir;
+  // Remove what is not locked right now (interface, engine, metadata), then hand the rest to the
+  // retrying script, which also deletes itself.
+  for (const entry of ['ui', 'engine', 'install.json', 'THIRD_PARTY_NOTICES.md', 'FreeDrive.ico']) {
+    await removePathRetry(path.join(target, entry));
+  }
+  let script = '';
+  try {
+    script = winsetup.scheduleSelfRemoval({ target });
+  } catch (error) {
+    log('install', `Could not schedule the final removal: ${error.message}`);
+  }
   if (silent) {
-    await run('cmd.exe', ['/c', `timeout /t 2 >nul & rmdir /s /q "${target}"`], { timeout: 10000 });
-  } else {
-    // Remove what we can now; the exe file itself is still running.
-    for (const entry of ['ui', 'engine', 'install.json', 'THIRD_PARTY_NOTICES.md']) {
-      try {
-        fs.rmSync(path.join(target, entry), { recursive: true, force: true });
-      } catch { /* ignore */ }
-    }
-    launchDetached('cmd.exe', ['/c', `timeout /t 2 >nul & rmdir /s /q "${target}"`]);
+    log('install', 'Removal scheduled (silent)');
   }
   if (purge) {
     try {
-      fs.rmSync(paths.dataDir, { recursive: true, force: true });
+      await removePathRetry(paths.dataDir);
     } catch { /* ignore */ }
   }
-  return true;
+  return { removed: true, candidates: script };
 }
 
 module.exports = {
+  withRetry,
+  RETRYABLE,
   ensureShortcuts,
   needsSetup,
   readAsset,

@@ -550,6 +550,176 @@ async function setStartWithWindows(enabled, exePath) {
   return true;
 }
 
+/* --------------------------------------------------------- process control
+ *
+ * Upgrades and removals fail for exactly one reason on Windows: a file is still open. The old
+ * FreeDrive.exe (or a leftover rclone.exe under the install folder) keeps every write and every
+ * delete failing until the PC is restarted — which is what "remove karo to restart karna padta hai"
+ * really is. These helpers close the app first, so neither operation needs a reboot.
+ */
+
+/** Parse `tasklist /FO CSV /NH` output into PIDs. */
+function parseTasklistCsv(text) {
+  const pids = [];
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const cells = line.match(/"([^"]*)"/g);
+    if (!cells || cells.length < 2) continue;
+    const pid = Number(cells[1].replace(/"/g, ''));
+    if (Number.isInteger(pid) && pid > 0) pids.push(pid);
+  }
+  return pids;
+}
+
+async function runningPids(imageName) {
+  const res = await run('tasklist.exe', ['/FI', `IMAGENAME eq ${imageName}`, '/FO', 'CSV', '/NH'], { timeout: 15000 });
+  return parseTasklistCsv(res.stdout);
+}
+
+/**
+ * Stop every process of `imageName` except our own PID.
+ * Returns { stopped, remaining } so callers can retry file operations honestly.
+ */
+async function stopRunningApp({ imageName = 'FreeDrive.exe', excludePid = process.pid, waitMs = 20000 } = {}) {
+  if (!paths.isWindows) return { stopped: [], remaining: [] };
+  const pids = (await runningPids(imageName)).filter((pid) => pid !== excludePid);
+  for (const pid of pids) {
+    await run('taskkill.exe', ['/PID', String(pid), '/F'], { timeout: 10000 });
+  }
+  const deadline = Date.now() + waitMs;
+  let remaining = await runningPids(imageName);
+  while (remaining.some((pid) => pid !== excludePid) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    remaining = await runningPids(imageName);
+  }
+  remaining = remaining.filter((pid) => pid !== excludePid);
+  if (remaining.length) log('install', `Still running after stop attempt: ${remaining.join(', ')}`);
+  return { stopped: pids, remaining };
+}
+
+/**
+ * Ask the already-running copy to quit politely first (`POST /api/quit` from runtime.json), so it can
+ * unmount its drives and stop its engines instead of being killed mid-write. Falls back to taskkill in
+ * `stopRunningApp()`.
+ */
+async function requestGracefulQuit({ runtimeFile = paths.runtimeFile, waitMs = 12000 } = {}) {
+  if (!paths.isWindows) return { graceful: false, reason: 'not windows' };
+  let runtime;
+  try {
+    runtime = JSON.parse(fs.readFileSync(runtimeFile, 'utf8'));
+  } catch {
+    return { graceful: false, reason: 'no running instance' };
+  }
+  if (!runtime || !runtime.port || !runtime.pid) return { graceful: false, reason: 'incomplete runtime file' };
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    await fetch(`http://127.0.0.1:${runtime.port}/api/quit`, {
+      method: 'POST',
+      headers: { 'x-fd-token': runtime.token || '' },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+  } catch (error) {
+    return { graceful: false, reason: error.message };
+  }
+  const deadline = Date.now() + waitMs;
+  while (Date.now() < deadline) {
+    try {
+      process.kill(runtime.pid, 0);
+    } catch {
+      log('install', 'The running copy quit cleanly before the update');
+      return { graceful: true, pid: runtime.pid };
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  return { graceful: false, reason: 'still running', pid: runtime.pid };
+}
+
+/**
+ * Kill engine processes that were started from our own install folder. A stray rclone.exe keeps
+ * `engine\rclone.exe` open, which is the other reason a removal needs a reboot.
+ */
+async function stopStrayEngines({ installDir = paths.installDir } = {}) {
+  if (!paths.isWindows) return { stopped: [] };
+  const enginePath = path.join(installDir, 'engine', 'rclone.exe');
+  if (!fs.existsSync(enginePath)) return { stopped: [] };
+  // `tasklist /M` does not show the image path, so we compare command lines through wmic when it
+  // exists (Windows 10) and fall back to a plain image-name kill (Windows 11 without wmic).
+  const viaWmic = await run(
+    'wmic.exe',
+    ['process', 'where', "name='rclone.exe'", 'get', 'ProcessId,ExecutablePath', '/format:csv'],
+    { timeout: 20000 },
+  );
+  const stopped = [];
+  if (viaWmic.code === 0 && viaWmic.stdout.trim()) {
+    for (const line of viaWmic.stdout.split(/\r?\n/)) {
+      if (!/rclone\.exe/i.test(line) || !line.toLowerCase().includes(installDir.toLowerCase().replace(/\\/g, '\\\\'))) continue;
+      const pid = Number((line.trim().split(',').pop() || '').trim());
+      if (Number.isInteger(pid) && pid > 0) {
+        await run('taskkill.exe', ['/PID', String(pid), '/F'], { timeout: 10000 });
+        stopped.push(pid);
+      }
+    }
+    if (stopped.length) log('install', `Stopped ${stopped.length} leftover engine process(es)`);
+    return { stopped };
+  }
+  const pids = await runningPids('rclone.exe');
+  for (const pid of pids) {
+    await run('taskkill.exe', ['/PID', String(pid), '/F'], { timeout: 10000 });
+    stopped.push(pid);
+  }
+  if (stopped.length) log('install', `Stopped ${stopped.length} engine process(es) by image name`);
+  return { stopped };
+}
+
+/**
+ * A removal script that keeps trying instead of giving up after two seconds.
+ * It deletes itself at the end, and never asks for a restart because it waits for the locks.
+ */
+function uninstallScript({ target, selfPath, attempts = 40, delaySeconds = 1 } = {}) {
+  const lines = [
+    '@echo off',
+    'setlocal',
+    `set "TARGET=${target}"`,
+    `set "SELF=${selfPath || '%~f0'}"`,
+    'rem FreeDrive self-removal: wait for the app to exit, kill stray engines, then delete with retries.',
+    'timeout /t 2 /nobreak >nul',
+  ];
+  if (selfPath) {
+    lines.push('taskkill /IM FreeDrive.exe /F >nul 2>&1');
+    lines.push('taskkill /IM rclone.exe /F >nul 2>&1');
+  }
+  lines.push(`for /l %%i in (1,1,${attempts}) do (`);
+  lines.push('  if not exist "%TARGET%" goto done');
+  lines.push('  if exist "%TARGET%\\engine\\rclone.exe" taskkill /IM rclone.exe /F >nul 2>&1');
+  lines.push('  if exist "%TARGET%\\FreeDrive.exe" taskkill /IM FreeDrive.exe /F >nul 2>&1');
+  lines.push('  rmdir /s /q "%TARGET%" >nul 2>&1');
+  lines.push(`  timeout /t ${delaySeconds} /nobreak >nul`);
+  lines.push(')');
+  lines.push(':done');
+  lines.push('del /f /q "%SELF%" >nul 2>&1');
+  lines.push('endlocal');
+  return lines.join('\r\n') + '\r\n';
+}
+
+/**
+ * Write `uninstallScript()` to %TEMP% and start it detached, so it survives our exit.
+ * Returns the script path (useful for the log and for tests).
+ */
+function scheduleSelfRemoval({ target = paths.installDir, tempDir = paths.tempDir || path.join(process.env.TEMP || process.env.TMP || '.', '') } = {}) {
+  if (!paths.isWindows) {
+    // Nothing holds the files outside Windows, and the caller has already removed what it can.
+    return '';
+  }
+  const dir = tempDir || process.env.TEMP || '.';
+  fs.mkdirSync(dir, { recursive: true });
+  const scriptPath = path.join(dir, `freedrive-uninstall-${Date.now().toString(36)}.cmd`);
+  fs.writeFileSync(scriptPath, uninstallScript({ target, selfPath: scriptPath }));
+  launchDetached('cmd.exe', ['/c', scriptPath]);
+  log('install', `Removal scheduled: ${scriptPath}`);
+  return scriptPath;
+}
+
 async function writeUninstallEntry(exePath, version) {
   if (!paths.isWindows) return;
   const key = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FreeDrive';
@@ -605,6 +775,13 @@ async function lockDownFile(file) {
 }
 
 module.exports = {
+  requestGracefulQuit,
+  parseTasklistCsv,
+  runningPids,
+  stopRunningApp,
+  stopStrayEngines,
+  uninstallScript,
+  scheduleSelfRemoval,
   showFatalError,
   findBrowser,
   openAppWindow,

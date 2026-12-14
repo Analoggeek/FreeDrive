@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.6.0 — upgrade in place, uninstall without a restart
+
+### Fixed
+- **Installing a new version over the old one failed** because the running `FreeDrive.exe` was locked:
+  the copy step only logged a warning, `install.json` moved to the new version and the old build kept
+  running. Updates now ask the running copy to quit (`POST /api/quit`), close the rest, retry every write
+  on `EBUSY/EPERM/EACCES`, park a still-locked executable (Windows allows renaming a running `.exe`) and
+  fail loudly instead of silently staying on the old build.
+- **Uninstalling demanded a PC restart.** The removal now stops other copies *and* stray `rclone.exe`
+  processes from our install folder, deletes what it can, and hands the rest to a self-deleting `%TEMP%`
+  script that retries `rmdir` once a second for up to 40 seconds.
+
+### Added
+- `winsetup.requestGracefulQuit()`, `stopRunningApp()`, `stopStrayEngines()`, `uninstallScript()`,
+  `scheduleSelfRemoval()`; `installer.withRetry()` for lock-safe file operations.
+- `docs/upgrade-and-uninstall.md`, README + site FAQ entries.
+
 ## 1.5.0 — “access blocked” fixed, official brand marks
 
 ### Fixed
