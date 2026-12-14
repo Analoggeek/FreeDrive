@@ -107,7 +107,7 @@ const doc = window.document;
 check('no script errors', errors.length === 0, errors.slice(0, 2).join(' | '));
 check('feature cards', doc.querySelectorAll('#features .card').length === 9, `${doc.querySelectorAll('#features .card').length}`);
 check('compare rows', doc.querySelectorAll('#compare .ct-row').length === 12, `${doc.querySelectorAll('#compare .ct-row').length}`);
-check('faq items', doc.querySelectorAll('#faq details').length === 7, `${doc.querySelectorAll('#faq details').length}`);
+check('faq items', doc.querySelectorAll('#faq details').length === 8, `${doc.querySelectorAll('#faq details').length}`);
 check('hero 3D panels', doc.querySelectorAll('.scene .panel').length === 3);
 check('steps', doc.querySelectorAll('#how .step').length === 3);
 check('marquee duplicated for seamless loop', doc.querySelectorAll('.marquee-track span').length === 66, `${doc.querySelectorAll('.marquee-track span').length}`);

@@ -85,6 +85,7 @@ check('every namespace call resolves', missing.size === 0, `${missing.size} unre
 // ---------------------------------------------------------------- behaviour contracts
 console.log('\nbehaviour');
 
+
 const oauth = require(path.join(dir, 'oauth.js'));
 const token = oauth.parseToken('---> {"access_token":"a","refresh_token":"r","expiry":"2030-01-01T00:00:00Z"} <---');
 check('oauth.parseToken accepts the rclone wrapper', token.access_token === 'a' && token.refresh_token === 'r');
@@ -132,6 +133,42 @@ check(
   'admin consent is named as admin consent',
   /admin/i.test(oauth.describeFailure('AADSTS65001: consent required', 1)),
 );
+
+const winsetupModule = require(path.join(dir, 'winsetup.js'));
+check(
+  'tasklist CSV is parsed into PIDs',
+  JSON.stringify(winsetupModule.parseTasklistCsv('"FreeDrive.exe","4242","Console","1","80,000 K"\r\n"FreeDrive.exe","77","Console","1","1 K"')) ===
+    JSON.stringify([4242, 77]),
+);
+const removalScript = winsetupModule.uninstallScript({ target: 'C:\\Apps\\FreeDrive', selfPath: 'C:\\Temp\\u.cmd' });
+check('removal waits for the app to exit', /timeout \/t 2/.test(removalScript));
+check('removal retries instead of giving up', /for \/l %%i in \(1,1,\d+\)/.test(removalScript));
+check('removal closes strays that hold the files', /taskkill \/IM rclone\.exe/.test(removalScript) && /taskkill \/IM FreeDrive\.exe/.test(removalScript));
+check('removal script deletes itself', /del \/f \/q "%SELF%"/.test(removalScript));
+check('removal targets the install folder', removalScript.includes('C:\\Apps\\FreeDrive'));
+
+const installerModule = require(path.join(dir, 'installer.js'));
+let attempts = 0;
+const retried = await installerModule.withRetry('probe', async () => {
+  attempts += 1;
+  if (attempts < 3) {
+    const error = new Error('locked');
+    error.code = 'EBUSY';
+    throw error;
+  }
+  return 'ok';
+}, { attempts: 6, delayMs: 1 });
+check('locked files are retried, not fatal', retried === 'ok' && attempts === 3, `attempts=${attempts}`);
+let hardFailures = 0;
+try {
+  await installerModule.withRetry('probe', async () => {
+    hardFailures += 1;
+    const error = new Error('missing');
+    error.code = 'ENOENT';
+    throw error;
+  }, { attempts: 5, delayMs: 1 });
+} catch { /* expected */ }
+check('real errors are not retried 20 times', hardFailures === 1, `attempts=${hardFailures}`);
 
 const mountsModule = require(path.join(dir, 'mounts.js'));
 for (const profile of ['turbo', 'balanced', 'data-saver']) {
