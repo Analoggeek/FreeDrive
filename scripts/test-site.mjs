@@ -86,7 +86,7 @@ const inline = html
 
 // A recording 2D context so the real 3D field code runs under jsdom (which has no canvas) and we can
 // assert it actually draws nodes, ring segments and glows instead of silently doing nothing.
-const canvasCalls = { arcs: 0, strokes: 0, fills: 0, gradients: 0, clears: 0, images: 0 };
+const canvasCalls = { arcs: 0, strokes: 0, fills: 0, gradients: 0, clears: 0, images: 0, maxArc: 0, maxSprite: 0 };
 const fakeContext = {
   setTransform() {},
   clearRect() { canvasCalls.clears += 1; },
@@ -94,10 +94,16 @@ const fakeContext = {
   closePath() {},
   moveTo() {},
   lineTo() {},
-  arc() { canvasCalls.arcs += 1; },
+  arc(x, y, radius) {
+    canvasCalls.arcs += 1;
+    canvasCalls.maxArc = Math.max(canvasCalls.maxArc, radius);
+  },
   fill() { canvasCalls.fills += 1; },
   fillRect() { canvasCalls.fills += 1; },
-  drawImage() { canvasCalls.images += 1; },
+  drawImage(sprite, x, y, w = 0, h = 0) {
+    canvasCalls.images += 1;
+    canvasCalls.maxSprite = Math.max(canvasCalls.maxSprite, w, h);
+  },
   stroke() { canvasCalls.strokes += 1; },
   createRadialGradient() { canvasCalls.gradients += 1; return { addColorStop() {} }; },
   save() {},
@@ -115,6 +121,11 @@ const dom = new JSDOM(inline, {
   pretendToBeVisual: true,
   beforeParse(window) {
     window.HTMLCanvasElement.prototype.getContext = function getContext() { return fakeContext; };
+    // jsdom reports a 0×0 box; give the field a realistic hero size so the projection (and therefore
+    // the radius budget) is exercised at real scale instead of collapsing to 1 px.
+    window.HTMLCanvasElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+      return { width: 1200, height: 540, top: 0, left: 0, right: 1200, bottom: 540, x: 0, y: 0, toJSON() {} };
+    };
     window.matchMedia = (query) => ({
       matches: false,
       media: query,
@@ -139,6 +150,10 @@ check('cursor aura layer is present', Boolean(doc.querySelector('.cursor-aura#cu
 check('the 3D field draws nodes', canvasCalls.arcs > 40, `${canvasCalls.arcs} arcs`);
 check('the 3D field draws ring segments', canvasCalls.strokes > 40, `${canvasCalls.strokes} strokes`);
 check('the 3D field glows with pre-rendered sprites', canvasCalls.images > 40, `${canvasCalls.images} glow sprites`);
+// Regression guard for the 1.7.0 white-out: a world-space size that was not converted to pixels made
+// every glow box ~1500 px and the additive pass painted the hero white.
+check('node dots stay pixel-sized', canvasCalls.maxArc <= 12, `${canvasCalls.maxArc.toFixed(1)} px`);
+check('glow boxes stay inside their budget', canvasCalls.maxSprite <= 120, `${canvasCalls.maxSprite.toFixed(0)} px`);
 check('glow sprites are built once, not per frame', canvasCalls.gradients <= 4, `${canvasCalls.gradients} gradients`);
 check('the 3D field clears each frame', canvasCalls.clears >= 1, `${canvasCalls.clears} clears`);
 check('depth layers are marked up', doc.querySelectorAll('[data-depth]').length >= 10, `${doc.querySelectorAll('[data-depth]').length} layers`);

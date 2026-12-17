@@ -253,7 +253,8 @@ if ('IntersectionObserver' in window) {
       const alpha = Math.max(0, Math.min(0.5, (proj.scale - 0.5) * 0.22));
       ctx.fillStyle = `rgba(180, 200, 255, ${alpha.toFixed(3)})`;
       ctx.beginPath();
-      ctx.arc(proj.x, proj.y, Math.max(0.4, p.s * proj.scale * 0.7), 0, Math.PI * 2);
+      // 0.012 keeps a dust mote around a pixel; the old 0.7 factor made 45 px white blobs
+      ctx.arc(proj.x, proj.y, Math.min(2, Math.max(0.3, p.s * proj.scale * 0.012)), 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -304,11 +305,14 @@ if ('IntersectionObserver' in window) {
     for (const { proj, node } of projected) {
       const hue = palette[rings.indexOf(node.ring) % palette.length];
       const depthAlpha = Math.max(0.12, Math.min(0.95, 0.42 + proj.depth * 0.2));
-      const radius = Math.max(1, node.size * proj.scale * 1.5);
+      // `node.size` is a world-space size: multiply by the projection, then scale into pixels and cap
+      // it. Without the 0.03 factor the glow box reached ~1500 px per node and the additive pass
+      // turned the whole hero white.
+      const radius = Math.min(7, Math.max(0.8, node.size * proj.scale * 0.03));
       const sprite = glowSprites[rings.indexOf(node.ring) % glowSprites.length];
       if (spriteReady) {
-        const size = radius * 9;
-        ctx.globalAlpha = Math.min(1, depthAlpha * 0.9);
+        const size = radius * 7;
+        ctx.globalAlpha = Math.min(0.7, depthAlpha * 0.55);
         ctx.drawImage(sprite, proj.x - size / 2, proj.y - size / 2, size, size);
         ctx.globalAlpha = 1;
       } else {
@@ -320,7 +324,7 @@ if ('IntersectionObserver' in window) {
         ctx.arc(proj.x, proj.y, radius * 4.5, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = `${hue}${Math.min(1, depthAlpha + 0.15).toFixed(3)})`;
+      ctx.fillStyle = `${hue}${Math.min(0.95, depthAlpha).toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(proj.x, proj.y, radius, 0, Math.PI * 2);
       ctx.fill();
@@ -339,7 +343,7 @@ if ('IntersectionObserver' in window) {
         const dist = Math.hypot(dx, dy);
         const limit = Math.min(width, height) * 0.16;
         if (dist > limit) continue;
-        const alpha = (1 - dist / limit) * 0.16;
+        const alpha = (1 - dist / limit) * 0.12;
         ctx.strokeStyle = `rgba(150, 190, 255, ${alpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(a.proj.x, a.proj.y);

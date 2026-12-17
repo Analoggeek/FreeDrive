@@ -401,7 +401,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   height: 130%;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.9;
+  opacity: 0.72;
   -webkit-mask-image: radial-gradient(120% 90% at 62% 46%, #000 32%, rgba(0, 0, 0, 0.55) 58%, transparent 88%);
   mask-image: radial-gradient(120% 90% at 62% 46%, #000 32%, rgba(0, 0, 0, 0.55) 58%, transparent 88%);
   animation: field-in 1400ms var(--ease) both;
@@ -418,7 +418,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     linear-gradient(100deg, rgba(5, 7, 15, 0.94) 0%, rgba(5, 7, 15, 0.72) 34%, rgba(5, 7, 15, 0.1) 62%, transparent 76%),
     radial-gradient(80% 60% at 22% 30%, rgba(5, 7, 15, 0.55), transparent 70%);
 }
-@keyframes field-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 0.9; transform: none; } }
+@keyframes field-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 0.72; transform: none; } }
 @keyframes floor-drift { to { background-position: 0 48px, 0 48px, 0 0; } }
 @keyframes glow-breathe {
   0%, 100% { opacity: 0.92; transform: scale(1); }
@@ -513,8 +513,8 @@ h1 .line { display: block; }
   position: absolute;
   inset: 8% 2% 2%;
   animation: glow-breathe 9s ease-in-out infinite;
-  background: radial-gradient(circle at 60% 45%, rgba(47, 134, 255, 0.34), transparent 62%),
-    radial-gradient(circle at 30% 80%, rgba(56, 189, 248, 0.2), transparent 60%);
+  background: radial-gradient(circle at 60% 45%, rgba(47, 134, 255, 0.22), transparent 62%),
+    radial-gradient(circle at 30% 80%, rgba(56, 189, 248, 0.13), transparent 60%);
   filter: blur(38px);
 }
 .scene-inner {
@@ -1230,7 +1230,7 @@ html.is-hidden .marquee-track { animation-play-state: paused; }
   .reveal { opacity: 1; transform: none; }
   .scene-inner { transform: rotateX(7deg) rotateY(-13deg); }
   .scene { transform: none; }
-  .hero-field { opacity: 0.75; }
+  .hero-field { opacity: 0.6; }
   .cursor-aura { display: none; }
   [data-depth], .hero-copy { transform: none; }
 }
@@ -1258,7 +1258,7 @@ html.is-hidden .marquee-track { animation-play-state: paused; }
 }
 
 @media (max-width: 760px) {
-  .hero-field { inset: -4% -16% -10%; width: 132%; height: 118%; opacity: 0.72; }
+  .hero-field { inset: -4% -16% -10%; width: 132%; height: 118%; opacity: 0.6; }
   .cursor-aura { display: none; }
   .section { padding: 44px 0; }
   .hero-facts { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 12px 14px; }

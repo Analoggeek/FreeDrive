@@ -14,6 +14,11 @@ A ~50-node perspective renderer on a 2D canvas:
   distance. Scroll pushes the camera in (`scrollPush`), so the field grows as the page scrolls away.
 - **Draw order** — dust → ring segments sorted by depth → nodes sorted by depth → cross-links between
   nearby nodes of different rings (capped at 26 neighbours, so the link pass is linear, not O(n²)).
+- **Sizing** — `node.size` and the dust sizes are *world* units. They are converted to screen pixels
+  (`size × projectionScale × 0.03` for nodes, `× 0.012` for dust) and hard-capped (7 px dot, 49 px glow
+  box). Skipping that conversion is what made 1.7.0's hero white: a "glow box" of 1500 px per node under
+  `lighter` compositing sums to pure white. `test-site` now asserts the drawn radii, so the budget cannot
+  regress silently.
 - **Glow** — three pre-rendered radial sprites (one per palette colour) drawn with
   `globalCompositeOperation = 'lighter'`. Building a gradient per node per frame is what makes these
   fields stutter on integrated GPUs; the sprites are built once and reused.
