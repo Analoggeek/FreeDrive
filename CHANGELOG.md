@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.1 — hero white-out fixed
+
+### Fixed
+- **The 3D hero washed out to white.** Node and dust sizes are world units but were used as pixels
+  (`×1.5` → ~171 px dots, `×9` → ~1500 px glow boxes); ~50 additive glows summed to solid white. Sizes
+  are now converted (`×0.03` / `×0.012`), hard-capped (7 px dot, 49 px glow, 2 px dust), and the sprite
+  alpha, field opacity and scene glow were calmed.
+- `test-site` renders the field with a realistic 1200×540 canvas and asserts the radius/sprite budget —
+  the 1.7.0 maths fails it with 321 px dots and 2894 px glow boxes.
+
 ## 1.7.0 — 3D website
 
 ### Added
