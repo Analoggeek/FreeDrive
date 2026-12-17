@@ -342,6 +342,16 @@ docs/                 release notes, Hindi quick start
 .github/workflows/    Windows CI that builds and publishes a release
 ```
 
+## The website
+
+A dependency-free static page at the repository root: a real 3D hero (a small perspective renderer on a
+canvas — three orbit rings, depth-sorted nodes, pre-rendered glow sprites), scroll-linked depth, and a
+cursor aura. It respects `prefers-reduced-motion`, pauses when off-screen or hidden, and degrades to a
+complete CSS-only hero without canvas.
+
+`node scripts/serve-site.mjs` → <http://localhost:8080>. Architecture and performance rules:
+[docs/website-3d.md](docs/website-3d.md).
+
 ## Troubleshooting
 
 ### Updating over an old install, or removing without a restart

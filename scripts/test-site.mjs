@@ -84,12 +84,37 @@ const inline = html
   .replace('<script src="site.js"></script>', `<script>${js}</script>`)
   .replace('<link rel="stylesheet" href="styles.css" />', '');
 
+// A recording 2D context so the real 3D field code runs under jsdom (which has no canvas) and we can
+// assert it actually draws nodes, ring segments and glows instead of silently doing nothing.
+const canvasCalls = { arcs: 0, strokes: 0, fills: 0, gradients: 0, clears: 0, images: 0 };
+const fakeContext = {
+  setTransform() {},
+  clearRect() { canvasCalls.clears += 1; },
+  beginPath() {},
+  closePath() {},
+  moveTo() {},
+  lineTo() {},
+  arc() { canvasCalls.arcs += 1; },
+  fill() { canvasCalls.fills += 1; },
+  fillRect() { canvasCalls.fills += 1; },
+  drawImage() { canvasCalls.images += 1; },
+  stroke() { canvasCalls.strokes += 1; },
+  createRadialGradient() { canvasCalls.gradients += 1; return { addColorStop() {} }; },
+  save() {},
+  restore() {},
+  fillStyle: '',
+  strokeStyle: '',
+  lineWidth: 1,
+  globalCompositeOperation: 'source-over',
+};
+
 const dom = new JSDOM(inline, {
   runScripts: 'dangerously',
   url: 'https://freedrive.test/',
   virtualConsole,
   pretendToBeVisual: true,
   beforeParse(window) {
+    window.HTMLCanvasElement.prototype.getContext = function getContext() { return fakeContext; };
     window.matchMedia = (query) => ({
       matches: false,
       media: query,
@@ -104,7 +129,19 @@ const dom = new JSDOM(inline, {
 const { window } = dom;
 const doc = window.document;
 
-check('no script errors', errors.length === 0, errors.slice(0, 2).join(' | '));
+// jsdom has no canvas implementation and reports it on the virtual console; the page itself guards
+// for that (`getContext` wrapped in try/catch and the field is skipped), so it is not a script error.
+const realErrors = errors.filter((line) => !/Not implemented: HTMLCanvasElement/i.test(line));
+check('no canvas errors leak to the console', !errors.some((line) => /canvas/i.test(line) && !/Not implemented/i.test(line)));
+check('no script errors', realErrors.length === 0, realErrors.slice(0, 2).join(' | '));
+check('hero 3D field canvas is present', Boolean(doc.querySelector('canvas.hero-field#hero-field')));
+check('cursor aura layer is present', Boolean(doc.querySelector('.cursor-aura#cursor-aura')));
+check('the 3D field draws nodes', canvasCalls.arcs > 40, `${canvasCalls.arcs} arcs`);
+check('the 3D field draws ring segments', canvasCalls.strokes > 40, `${canvasCalls.strokes} strokes`);
+check('the 3D field glows with pre-rendered sprites', canvasCalls.images > 40, `${canvasCalls.images} glow sprites`);
+check('glow sprites are built once, not per frame', canvasCalls.gradients <= 4, `${canvasCalls.gradients} gradients`);
+check('the 3D field clears each frame', canvasCalls.clears >= 1, `${canvasCalls.clears} clears`);
+check('depth layers are marked up', doc.querySelectorAll('[data-depth]').length >= 10, `${doc.querySelectorAll('[data-depth]').length} layers`);
 check('feature cards', doc.querySelectorAll('#features .card').length === 9, `${doc.querySelectorAll('#features .card').length}`);
 check('compare rows', doc.querySelectorAll('#compare .ct-row').length === 12, `${doc.querySelectorAll('#compare .ct-row').length}`);
 check('faq items', doc.querySelectorAll('#faq details').length === 8, `${doc.querySelectorAll('#faq details').length}`);

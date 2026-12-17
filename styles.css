@@ -385,7 +385,63 @@ code { font-family: var(--mono); font-size: 0.92em; }
 @keyframes pulse-dot { 50% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0.06); } }
 
 /* ──────────────────────────────── hero ───────────────────────────────── */
-.hero { position: relative; z-index: 1; padding: clamp(26px, 5vw, 62px) 0 clamp(20px, 4vw, 40px); }
+.hero {
+  position: relative; z-index: 1;
+  padding: clamp(26px, 5vw, 62px) 0 clamp(20px, 4vw, 40px);
+  isolation: isolate;
+}
+
+/* The perspective field behind the hero: a canvas "orbit" of the user's drives.
+   It sits under the content, never takes a pointer, and fades out at the edges so it
+   reads as depth rather than decoration. */
+.hero-field {
+  position: absolute;
+  inset: -6% -10% -18%;
+  width: 120%;
+  height: 130%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.9;
+  -webkit-mask-image: radial-gradient(120% 90% at 62% 46%, #000 32%, rgba(0, 0, 0, 0.55) 58%, transparent 88%);
+  mask-image: radial-gradient(120% 90% at 62% 46%, #000 32%, rgba(0, 0, 0, 0.55) 58%, transparent 88%);
+  animation: field-in 1400ms var(--ease) both;
+}
+.hero .shell { position: relative; z-index: 1; }
+/* Legibility scrim: keeps the copy on solid ground while the field glows behind it. */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: -10% 0 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(100deg, rgba(5, 7, 15, 0.94) 0%, rgba(5, 7, 15, 0.72) 34%, rgba(5, 7, 15, 0.1) 62%, transparent 76%),
+    radial-gradient(80% 60% at 22% 30%, rgba(5, 7, 15, 0.55), transparent 70%);
+}
+@keyframes field-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 0.9; transform: none; } }
+@keyframes floor-drift { to { background-position: 0 48px, 0 48px, 0 0; } }
+@keyframes glow-breathe {
+  0%, 100% { opacity: 0.92; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.035); }
+}
+
+/* Cursor aura: one soft light that follows the pointer across the page. */
+.cursor-aura {
+  position: fixed; top: 0; left: 0; width: 520px; height: 520px;
+  margin-left: -260px; margin-top: -260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(124, 108, 255, 0.16), rgba(56, 189, 248, 0.07) 42%, transparent 68%);
+  filter: blur(26px);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 500ms var(--ease), background 400ms var(--ease);
+  mix-blend-mode: screen;
+}
+.cursor-aura.lit { opacity: 1; background: radial-gradient(circle, rgba(124, 108, 255, 0.24), rgba(56, 189, 248, 0.1) 42%, transparent 68%); }
+body:hover .cursor-aura { opacity: 0.75; }
+@media (hover: none), (pointer: coarse) { .cursor-aura { display: none; } }
+body:hover .cursor-aura.lit { opacity: 1; }
 
 .hero-grid {
   display: grid;
@@ -448,10 +504,15 @@ h1 .line { display: block; }
   place-items: center;
   perspective: 1400px;
   perspective-origin: 55% 40%;
+  /* Scroll depth lives on the outer stage: the pointer tilt below keeps its own smooth transition,
+     and the two never fight over the same property. */
+  transform: translate3d(0, var(--sp-y, 0px), 0) scale(var(--sp-scale, 1));
+  will-change: transform;
 }
 .scene-glow {
   position: absolute;
   inset: 8% 2% 2%;
+  animation: glow-breathe 9s ease-in-out infinite;
   background: radial-gradient(circle at 60% 45%, rgba(47, 134, 255, 0.34), transparent 62%),
     radial-gradient(circle at 30% 80%, rgba(56, 189, 248, 0.2), transparent 60%);
   filter: blur(38px);
@@ -460,8 +521,21 @@ h1 .line { display: block; }
   position: relative;
   width: 100%;
   transform-style: preserve-3d;
+  /* pointer tilt (--rx/--ry, set by JS) + scroll depth (--sp-*) so the window keeps
+     turning away from the camera as the page scrolls */
   transform: rotateX(var(--rx, 7deg)) rotateY(var(--ry, -13deg));
   transition: transform 420ms var(--ease);
+}
+.hero-copy { transform: translate3d(0, calc(var(--sp-y, 0px) * -0.32), 0); will-change: transform; }
+.hero-fade { transform: translateY(calc(var(--sp, 0) * 14px)); }
+
+/* Depth-aware sections: a small parallax that makes the page feel like one space.
+   Uses the standalone `translate`/`rotate` properties so it composes with the entrance
+   `transform` on .reveal and the pointer tilt on cards instead of fighting them. */
+[data-depth] {
+  translate: 0 var(--depth-shift, 0px);
+  rotate: x var(--depth-rot, 0deg);
+  transform-origin: 50% 60%;
 }
 
 .app-window {
@@ -621,9 +695,16 @@ h1 .line { display: block; }
   height: 22%;
   translate: -50% 0;
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(47, 134, 255, 0.26), transparent 70%);
-  filter: blur(22px);
+  background:
+    repeating-linear-gradient(90deg, rgba(120, 170, 255, 0.16) 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(0deg, rgba(120, 170, 255, 0.12) 0 1px, transparent 1px 48px),
+    radial-gradient(ellipse, rgba(47, 134, 255, 0.24), transparent 70%);
+  background-position: 0 0, 0 0, 0 0;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 26%, transparent 76%);
+  mask-image: radial-gradient(ellipse at 50% 45%, #000 26%, transparent 76%);
+  filter: blur(1.5px);
   transform: rotateX(74deg);
+  animation: floor-drift 16s linear infinite;
 }
 
 .hero-fade {
@@ -1126,8 +1207,11 @@ h1 .line { display: block; }
 /* ─────────────────────────────── motion ───────────────────────────────── */
 .reveal {
   opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 700ms var(--ease), transform 700ms var(--ease);
+  /* enters from slightly behind the page plane, so sections feel like they arrive in 3D space */
+  transform: translateY(22px) rotateX(7deg) scale(0.985);
+  transform-origin: 50% 100%;
+  transition: opacity 760ms var(--ease), transform 760ms var(--ease);
+  backface-visibility: hidden;
 }
 .reveal.in { opacity: 1; transform: none; }
 
@@ -1144,7 +1228,11 @@ html.is-hidden .marquee-track { animation-play-state: paused; }
     transition-duration: 0.001ms !important;
   }
   .reveal { opacity: 1; transform: none; }
-  .scene-inner { transform: none; }
+  .scene-inner { transform: rotateX(7deg) rotateY(-13deg); }
+  .scene { transform: none; }
+  .hero-field { opacity: 0.75; }
+  .cursor-aura { display: none; }
+  [data-depth], .hero-copy { transform: none; }
 }
 
 @media (hover: none) {
@@ -1170,6 +1258,8 @@ html.is-hidden .marquee-track { animation-play-state: paused; }
 }
 
 @media (max-width: 760px) {
+  .hero-field { inset: -4% -16% -10%; width: 132%; height: 118%; opacity: 0.72; }
+  .cursor-aura { display: none; }
   .section { padding: 44px 0; }
   .hero-facts { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 12px 14px; }
   .card, .step, .stat, .sha-card, .licence-card { padding: 18px; }
