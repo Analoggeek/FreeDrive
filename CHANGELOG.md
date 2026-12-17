@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.0 — 3D website
+
+### Added
+- **Hero orbit field**: a dependency-free perspective renderer (3 rings, ~50 nodes, depth sorting,
+  cross-links, pre-rendered glow sprites) steered by the pointer and pushed in by scroll.
+- **Scroll depth**: `--sp` variables drive the hero stage; `[data-depth]` parallax on section heads,
+  cards and steps using standalone `translate`/`rotate` so entrance animations and card tilt still work.
+- Eased cursor aura, legibility scrim, perspective grid floor, 3D section entrances.
+
+### Changed
+- `test-site` runs the field against a recording canvas and asserts the drawing (arcs, strokes, sprites,
+  one clear per frame, three gradients only).
+- `docs/website-3d.md` documents the architecture, performance budget and motion rules.
+
 ## 1.6.0 — upgrade in place, uninstall without a restart
 
 ### Fixed
